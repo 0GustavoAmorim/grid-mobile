@@ -1,15 +1,30 @@
 import { ErroApi } from './ErroApi';
 
+interface ProvedorAutenticacao {
+  obterTokenAcesso: () => string | null | Promise<string | null>;
+  renovarSessao: () => Promise<string | null>;
+  aoExpirarSessao: () => void | Promise<void>;
+}
+
 interface OpcoesRequisicao {
   metodo?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   corpo?: unknown;
   cabecalhos?: Record<string, string>;
   tokenAcesso?: string;
+  autenticado?: boolean;
   timeoutMs?: number;
 }
 
 const TIMEOUT_PADRAO_MS = 10_000;
 const URL_API_PADRAO = 'http://localhost:5000';
+const CAMINHO_RENOVAR = '/api/v1/auth/renovar';
+
+let provedorAutenticacao: ProvedorAutenticacao | null = null;
+let promessaRenovacaoEmAndamento: Promise<string | null> | null = null;
+
+function configurarAutenticacao(provedor: ProvedorAutenticacao | null): void {
+  provedorAutenticacao = provedor;
+}
 
 function obterUrlBase(urlBaseConfigurada?: string): string {
   const urlBruta = urlBaseConfigurada ?? process.env.EXPO_PUBLIC_API_URL;
@@ -36,12 +51,29 @@ async function lerCorpoSeguro(resposta: Response): Promise<unknown> {
   }
 }
 
-async function requisitar<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Promise<T> {
+async function executarRenovacaoUnica(): Promise<string | null> {
+  if (!provedorAutenticacao) {
+    return null;
+  }
+
+  if (!promessaRenovacaoEmAndamento) {
+    promessaRenovacaoEmAndamento = provedorAutenticacao.renovarSessao().finally(() => {
+      promessaRenovacaoEmAndamento = null;
+    });
+  }
+
+  return promessaRenovacaoEmAndamento;
+}
+
+async function executarFetch<T>(
+  caminho: string,
+  opcoes: OpcoesRequisicao,
+  tokenResolvido?: string | null,
+): Promise<T> {
   const {
     metodo = 'GET',
     corpo,
     cabecalhos = {},
-    tokenAcesso,
     timeoutMs = TIMEOUT_PADRAO_MS,
   } = opcoes;
 
@@ -57,8 +89,8 @@ async function requisitar<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Pr
     cabecalhosFinais['Content-Type'] = 'application/json';
   }
 
-  if (tokenAcesso) {
-    cabecalhosFinais.Authorization = `Bearer ${tokenAcesso}`;
+  if (tokenResolvido) {
+    cabecalhosFinais.Authorization = `Bearer ${tokenResolvido}`;
   }
 
   try {
@@ -95,10 +127,46 @@ async function requisitar<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Pr
   }
 }
 
+async function requisitar<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Promise<T> {
+  const { autenticado = false, tokenAcesso } = opcoes;
+
+  let tokenParaUso = tokenAcesso;
+  if (!tokenParaUso && autenticado && provedorAutenticacao) {
+    tokenParaUso = (await provedorAutenticacao.obterTokenAcesso()) ?? undefined;
+  }
+
+  try {
+    return await executarFetch<T>(caminho, opcoes, tokenParaUso);
+  } catch (erro) {
+    const ehNaoAutorizado = erro instanceof ErroApi && erro.statusHttp === 401;
+    const ehChamadaRenovacao = caminho === CAMINHO_RENOVAR;
+
+    if (!autenticado || !ehNaoAutorizado || ehChamadaRenovacao || !provedorAutenticacao) {
+      throw erro;
+    }
+
+    let novoToken: string | null = null;
+    try {
+      novoToken = await executarRenovacaoUnica();
+    } catch {
+      await provedorAutenticacao.aoExpirarSessao();
+      throw erro;
+    }
+
+    if (!novoToken) {
+      await provedorAutenticacao.aoExpirarSessao();
+      throw erro;
+    }
+
+    return executarFetch<T>(caminho, opcoes, novoToken);
+  }
+}
+
 /**
  * Cliente HTTP centralizado para comunicação com a grid-api.
  */
 export const clienteApi = {
   obterUrlBase,
+  configurarAutenticacao,
   requisitar,
 };

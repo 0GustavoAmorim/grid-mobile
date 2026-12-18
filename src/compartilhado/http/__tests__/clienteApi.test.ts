@@ -7,6 +7,7 @@ describe('clienteApi', () => {
   afterEach(() => {
     global.fetch = fetchOriginal;
     delete process.env.EXPO_PUBLIC_API_URL;
+    clienteApi.configurarAutenticacao(null);
   });
 
   it('deve retornar URL base padrão sem barra final quando EXPO_PUBLIC_API_URL não está definida', () => {
@@ -146,5 +147,69 @@ describe('clienteApi', () => {
       codigoErro: 'REDE_INDISPONIVEL',
       message: 'Network request failed',
     });
+  });
+
+  it('deve renovar token uma única vez (mutex) quando múltiplas requisições autenticadas retornarem 401', async () => {
+    const renovarSessao = jest.fn(async () => 'token-novo');
+    const aoExpirarSessao = jest.fn();
+
+    clienteApi.configurarAutenticacao({
+      obterTokenAcesso: () => 'token-antigo',
+      renovarSessao,
+      aoExpirarSessao,
+    });
+
+    let chamadas = 0;
+    global.fetch = jest.fn(async (_url, init) => {
+      chamadas += 1;
+      const auth = (init?.headers as Record<string, string>)?.Authorization;
+      if (auth === 'Bearer token-antigo') {
+        return {
+          ok: false,
+          status: 401,
+          text: async () => JSON.stringify({ codigoErro: 'AUTH.TOKEN_EXPIRADO' }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ apelido: 'SennaNight' }),
+      } as Response;
+    });
+
+    const [r1, r2] = await Promise.all([
+      clienteApi.requisitar<{ apelido: string }>('/api/v1/pilotos/eu', { autenticado: true }),
+      clienteApi.requisitar<{ apelido: string }>('/api/v1/garagem', { autenticado: true }),
+    ]);
+
+    expect(r1).toEqual({ apelido: 'SennaNight' });
+    expect(r2).toEqual({ apelido: 'SennaNight' });
+    expect(renovarSessao).toHaveBeenCalledTimes(1);
+    expect(aoExpirarSessao).not.toHaveBeenCalled();
+    expect(chamadas).toBe(4);
+  });
+
+  it('deve chamar aoExpirarSessao quando renovação falhar após 401', async () => {
+    const renovarSessao = jest.fn(async () => null);
+    const aoExpirarSessao = jest.fn();
+
+    clienteApi.configurarAutenticacao({
+      obterTokenAcesso: () => 'token-antigo',
+      renovarSessao,
+      aoExpirarSessao,
+    });
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      text: async () => JSON.stringify({ codigoErro: 'AUTH.TOKEN_EXPIRADO' }),
+    } as Response);
+
+    await expect(
+      clienteApi.requisitar('/api/v1/pilotos/eu', { autenticado: true }),
+    ).rejects.toMatchObject({ statusHttp: 401 });
+
+    expect(renovarSessao).toHaveBeenCalledTimes(1);
+    expect(aoExpirarSessao).toHaveBeenCalledTimes(1);
   });
 });
