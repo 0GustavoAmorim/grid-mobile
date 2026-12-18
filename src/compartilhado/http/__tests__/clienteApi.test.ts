@@ -2,10 +2,10 @@ import { clienteApi } from '../clienteApi';
 import { ErroApi } from '../ErroApi';
 
 describe('clienteApi', () => {
-  const fetchOriginal = global.fetch;
+  const fetchOriginal = globalThis.fetch;
 
   afterEach(() => {
-    global.fetch = fetchOriginal;
+    globalThis.fetch = fetchOriginal;
     delete process.env.EXPO_PUBLIC_API_URL;
     clienteApi.configurarAutenticacao(null);
   });
@@ -23,21 +23,21 @@ describe('clienteApi', () => {
   });
 
   it('deve normalizar caminho sem barra inicial ao montar a URL da requisição', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
+    globalThis.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
       text: async () => JSON.stringify({ ok: true }),
     } as Response);
 
     await clienteApi.requisitar('api/v1/rotas');
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       `${clienteApi.obterUrlBase()}/api/v1/rotas`,
       expect.objectContaining({ method: 'GET' }),
     );
   });
 
   it('deve fazer parse seguro de resposta JSON com sucesso', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
+    globalThis.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
       text: async () => JSON.stringify({ status: 'Healthy' }),
@@ -45,14 +45,14 @@ describe('clienteApi', () => {
 
     const resposta = await clienteApi.requisitar<{ status: string }>('/health');
     expect(resposta).toEqual({ status: 'Healthy' });
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       `${clienteApi.obterUrlBase()}/health`,
       expect.objectContaining({ method: 'GET' }),
     );
   });
 
   it('deve enviar método POST, token Bearer e corpo JSON serializado', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
+    globalThis.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 201,
       text: async () => JSON.stringify({ id: '123' }),
@@ -66,7 +66,7 @@ describe('clienteApi', () => {
     });
 
     expect(resposta).toEqual({ id: '123' });
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       'http://localhost:5000/api/v1/garagem',
       expect.objectContaining({
         method: 'POST',
@@ -82,7 +82,7 @@ describe('clienteApi', () => {
   });
 
   it('deve retornar null para corpo vazio e texto bruto para resposta não JSON', async () => {
-    global.fetch = jest.fn().mockResolvedValueOnce({
+    globalThis.fetch = jest.fn().mockResolvedValueOnce({
       ok: true,
       status: 204,
       text: async () => '',
@@ -90,7 +90,7 @@ describe('clienteApi', () => {
 
     await expect(clienteApi.requisitar('/api/v1/auth/sair')).resolves.toBeNull();
 
-    global.fetch = jest.fn().mockResolvedValueOnce({
+    globalThis.fetch = jest.fn().mockResolvedValueOnce({
       ok: true,
       status: 200,
       text: async () => 'Healthy',
@@ -100,7 +100,7 @@ describe('clienteApi', () => {
   });
 
   it('deve lançar ErroApi com codigoErro quando resposta não for ok', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
+    globalThis.fetch = jest.fn().mockResolvedValue({
       ok: false,
       status: 401,
       text: async () =>
@@ -127,7 +127,7 @@ describe('clienteApi', () => {
   it('deve lançar ErroApi de timeout quando a requisição for abortada', async () => {
     const erroAbort = new Error('Aborted');
     erroAbort.name = 'AbortError';
-    global.fetch = jest.fn().mockRejectedValue(erroAbort);
+    globalThis.fetch = jest.fn().mockRejectedValue(erroAbort);
 
     await expect(
       clienteApi.requisitar('/health', { timeoutMs: 250 }),
@@ -139,7 +139,7 @@ describe('clienteApi', () => {
   });
 
   it('deve lançar ErroApi de rede quando fetch falhar por conectividade', async () => {
-    global.fetch = jest.fn().mockRejectedValue(new Error('Network request failed'));
+    globalThis.fetch = jest.fn().mockRejectedValue(new Error('Network request failed'));
 
     await expect(clienteApi.requisitar('/health')).rejects.toMatchObject({
       name: 'ErroApi',
@@ -160,7 +160,7 @@ describe('clienteApi', () => {
     });
 
     let chamadas = 0;
-    global.fetch = jest.fn(async (_url, init) => {
+    globalThis.fetch = jest.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
       chamadas += 1;
       const auth = (init?.headers as Record<string, string>)?.Authorization;
       if (auth === 'Bearer token-antigo') {
@@ -199,7 +199,7 @@ describe('clienteApi', () => {
       aoExpirarSessao,
     });
 
-    global.fetch = jest.fn().mockResolvedValue({
+    globalThis.fetch = jest.fn().mockResolvedValue({
       ok: false,
       status: 401,
       text: async () => JSON.stringify({ codigoErro: 'AUTH.TOKEN_EXPIRADO' }),
