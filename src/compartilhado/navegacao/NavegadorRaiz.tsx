@@ -1,7 +1,15 @@
 import React from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { DarkTheme, NavigationContainer, Theme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { cores } from '@/compartilhado/tema/cores';
+import { espacamentos } from '@/compartilhado/tema/espacamentos';
+import { tipografia } from '@/compartilhado/tema/tipografia';
+import { TelaCadastro } from '@/modulos/auth/TelaCadastro';
+import { TelaLogin } from '@/modulos/auth/TelaLogin';
+import { TelaPerfilPiloto } from '@/modulos/auth/TelaPerfilPiloto';
+import { TelaTermoSeguranca } from '@/modulos/auth/TelaTermoSeguranca';
+import { useSessaoPiloto } from '@/modulos/auth/useSessaoPiloto';
 import { TelaDiagnosticoSaude } from '@/modulos/saude/TelaDiagnosticoSaude';
 import { ListaParametrosRaiz } from './TiposNavegacao';
 
@@ -20,21 +28,60 @@ const temaNavegacaoGrid: Theme = {
 };
 
 /**
- * Navegador raiz do aplicativo com tema escuro e cabeçalho oculto por padrão.
+ * Navegador raiz do aplicativo com alternância automática entre pilha autenticada e pública.
  */
 export function NavegadorRaiz(): React.JSX.Element {
+  const { carregandoInicial, estaAutenticado } = useSessaoPiloto();
+
+  if (carregandoInicial) {
+    return (
+      <View style={estilos.splash}>
+        <Text style={estilos.marca}>GRID</Text>
+        <ActivityIndicator color={cores.accentPrimario} size="small" />
+      </View>
+    );
+  }
+
   return (
     <NavigationContainer theme={temaNavegacaoGrid}>
       <PilhaRaiz.Navigator
-        initialRouteName="DiagnosticoSaude"
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: cores.fundoBase },
           animation: 'fade',
         }}
       >
-        <PilhaRaiz.Screen name="DiagnosticoSaude" component={TelaDiagnosticoSaude} />
+        {estaAutenticado ? (
+          <>
+            <PilhaRaiz.Screen name="PerfilPiloto" component={TelaPerfilPiloto} />
+            <PilhaRaiz.Screen name="TermoSeguranca" component={TelaTermoSeguranca} />
+            <PilhaRaiz.Screen name="DiagnosticoSaude" component={TelaDiagnosticoSaude} />
+          </>
+        ) : (
+          <>
+            <PilhaRaiz.Screen name="Login" component={TelaLogin} />
+            <PilhaRaiz.Screen name="Cadastro" component={TelaCadastro} />
+            <PilhaRaiz.Screen name="TermoSeguranca" component={TelaTermoSeguranca} />
+            <PilhaRaiz.Screen name="DiagnosticoSaude" component={TelaDiagnosticoSaude} />
+          </>
+        )}
       </PilhaRaiz.Navigator>
     </NavigationContainer>
   );
 }
+
+const estilos = StyleSheet.create({
+  splash: {
+    flex: 1,
+    backgroundColor: cores.fundoBase,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: espacamentos.md,
+  },
+  marca: {
+    ...tipografia.tituloHud,
+    fontSize: 34,
+    color: cores.textoPrimario,
+    letterSpacing: 4,
+  },
+});
