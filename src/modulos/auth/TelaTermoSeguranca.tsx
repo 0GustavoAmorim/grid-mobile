@@ -20,16 +20,29 @@ export function TelaTermoSeguranca({
   navigation,
   route,
 }: PropriedadesTelaTermo): React.JSX.Element {
-  const { aceitarTermo } = useSessaoPiloto();
+  const { aceitarTermo, estaAutenticado } = useSessaoPiloto();
   const [carregando, setCarregando] = useState(false);
   const [mensagemErro, setMensagemErro] = useState<string | null>(null);
 
   const origem = route.params?.origem ?? 'sessao';
   const versao = route.params?.versao ?? '1.0';
 
+  function lidarComVoltar(): void {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+      return;
+    }
+
+    navigation.navigate(estaAutenticado ? 'PerfilPiloto' : 'Login');
+  }
+
   async function lidarComAceite(): Promise<void> {
-    if (origem === 'cadastro') {
-      navigation.navigate('Cadastro', { termoAceito: true });
+    if (origem === 'cadastro' && !estaAutenticado) {
+      if (navigation.canGoBack()) {
+        navigation.popTo('Cadastro', { termoAceito: true });
+      } else {
+        navigation.navigate('Cadastro', { termoAceito: true });
+      }
       return;
     }
 
@@ -38,7 +51,7 @@ export function TelaTermoSeguranca({
 
     try {
       await aceitarTermo(versao);
-      navigation.goBack();
+      lidarComVoltar();
     } catch (erro) {
       if (erro instanceof ErroApi) {
         setMensagemErro(erro.detalhe ?? erro.titulo);
@@ -93,7 +106,7 @@ export function TelaTermoSeguranca({
 
         <Pressable
           accessibilityRole="button"
-          onPress={() => navigation.goBack()}
+          onPress={lidarComVoltar}
           style={estilos.botaoVoltar}
         >
           <Text style={estilos.textoVoltar}>VOLTAR</Text>

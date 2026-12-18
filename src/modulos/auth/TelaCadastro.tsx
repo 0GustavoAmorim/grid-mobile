@@ -221,7 +221,13 @@ export function TelaCadastro({ navigation, route }: PropriedadesTelaCadastro): R
 
           <Pressable
             accessibilityRole="button"
-            onPress={() => navigation.goBack()}
+            onPress={() => {
+              if (navigation.canGoBack()) {
+                navigation.goBack();
+              } else {
+                navigation.navigate('Login');
+              }
+            }}
             style={estilos.botaoVoltar}
           >
             <Text style={estilos.textoVoltar}>JÁ POSSUI CONTA? VOLTAR AO LOGIN</Text>
