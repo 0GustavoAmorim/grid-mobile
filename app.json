@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "GRID",
+    "slug": "grid-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#090B10",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "br.com.grid.mobile"
+    },
+    "android": {
+      "package": "br.com.grid.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#090B10"
+      }
+    },
+    "plugins": []
+  }
+}
