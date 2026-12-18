@@ -1,0 +1,29 @@
+# Dependências
+node_modules/
+
+# Expo / Metro
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Ambientes e segredos (nunca versionar)
+.env
+.env.local
+.env.*.local
+
+# Logs e caches
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+.DS_Store
+Thumbs.db
+coverage/
