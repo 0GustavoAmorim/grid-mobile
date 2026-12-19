@@ -79,26 +79,20 @@ describe('TelaCadastro', () => {
         email: 'piloto@grid.com.br',
         senha: 'Grid@2026',
         apelido: 'SennaNight',
-        nomeCompleto: undefined,
-        regiao: undefined,
         aceitouTermoSeguranca: true,
         versaoTermoSeguranca: '1.0',
       });
     });
   });
 
-  it('deve manter campos opcionais ocultos por padrão e exibi-los ao tocar no toggle', () => {
-    const { queryByPlaceholderText, getByText } = render(
+  it('não deve exibir campos opcionais de Nome completo ou Região', () => {
+    const { queryByText, queryByPlaceholderText } = render(
       <TelaCadastro {...criarPropsNavegacao()} />,
     );
 
+    expect(queryByText(/Nome completo/i)).toBeNull();
+    expect(queryByText(/Região/i)).toBeNull();
     expect(queryByPlaceholderText('Seu nome')).toBeNull();
     expect(queryByPlaceholderText('ex: São Paulo - SP')).toBeNull();
-
-    fireEvent.press(getByText('+ ADICIONAR NOME E REGIÃO (OPCIONAL)'));
-
-    expect(queryByPlaceholderText('Seu nome')).toBeTruthy();
-    expect(queryByPlaceholderText('ex: São Paulo - SP')).toBeTruthy();
-    expect(getByText('− OCULTAR OPCIONAIS')).toBeTruthy();
   });
 });

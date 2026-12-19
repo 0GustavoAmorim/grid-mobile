@@ -33,9 +33,6 @@ export function TelaCadastro({ navigation, route }: PropriedadesTelaCadastro): R
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [apelido, setApelido] = useState('');
-  const [nomeCompleto, setNomeCompleto] = useState('');
-  const [regiao, setRegiao] = useState('');
-  const [mostrarOpcionais, setMostrarOpcionais] = useState(false);
   const [aceitouTermo, setAceitouTermo] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [mensagemErro, setMensagemErro] = useState<string | null>(null);
@@ -81,8 +78,6 @@ export function TelaCadastro({ navigation, route }: PropriedadesTelaCadastro): R
         email: emailLimpo,
         senha,
         apelido: apelidoLimpo,
-        nomeCompleto: nomeCompleto.trim() || undefined,
-        regiao: regiao.trim() || undefined,
         aceitouTermoSeguranca: true,
         versaoTermoSeguranca: VERSAO_TERMO_ATUAL,
       });
@@ -189,36 +184,6 @@ export function TelaCadastro({ navigation, route }: PropriedadesTelaCadastro): R
               ) : null}
             </View>
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setMostrarOpcionais((anterior) => !anterior)}
-              style={estilos.botaoToggleOpcionais}
-            >
-              <Text style={estilos.textoToggleOpcionais}>
-                {mostrarOpcionais
-                  ? '− OCULTAR OPCIONAIS'
-                  : '+ ADICIONAR NOME E REGIÃO (OPCIONAL)'}
-              </Text>
-            </Pressable>
-
-            {mostrarOpcionais ? (
-              <View style={estilos.grupoOpcionais}>
-                <CampoTextoHud
-                  rotulo="NOME COMPLETO"
-                  placeholder="Seu nome"
-                  value={nomeCompleto}
-                  onChangeText={setNomeCompleto}
-                />
-
-                <CampoTextoHud
-                  rotulo="REGIÃO"
-                  placeholder="ex: São Paulo - SP"
-                  value={regiao}
-                  onChangeText={setRegiao}
-                />
-              </View>
-            ) : null}
-
             <View style={estilos.linhaTermo}>
               <Pressable
                 accessibilityRole="checkbox"
@@ -320,17 +285,6 @@ const estilos = StyleSheet.create({
   textoForcaSenha: {
     ...tipografia.rotuloPequeno,
     fontSize: 10,
-  },
-  botaoToggleOpcionais: {
-    alignSelf: 'flex-start',
-    paddingVertical: espacamentos.xxs,
-  },
-  textoToggleOpcionais: {
-    ...tipografia.rotuloPequeno,
-    color: cores.textoSecundario,
-  },
-  grupoOpcionais: {
-    gap: espacamentos.md,
   },
   linhaTermo: {
     flexDirection: 'row',
