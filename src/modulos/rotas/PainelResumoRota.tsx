@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BotaoTatico } from '@/compartilhado/componentes/BotaoTatico';
 import { bordas } from '@/compartilhado/tema/bordas';
@@ -11,6 +11,7 @@ import { DetalhesRota } from './DetalhesRota';
 interface PropriedadesPainelResumoRota {
   rota: DetalhesRota;
   aoAbrirRanking: () => void;
+  aoIniciarDisputa: () => void;
 }
 
 /**
@@ -19,8 +20,8 @@ interface PropriedadesPainelResumoRota {
 export function PainelResumoRota({
   rota,
   aoAbrirRanking,
+  aoIniciarDisputa,
 }: PropriedadesPainelResumoRota): React.JSX.Element {
-  const [avisoFuncionalidade, setAvisoFuncionalidade] = useState<string | null>(null);
 
   return (
     <View style={estilos.painel}>
@@ -50,10 +51,6 @@ export function PainelResumoRota({
         </View>
       </View>
 
-      {avisoFuncionalidade ? (
-        <Text style={estilos.aviso}>{avisoFuncionalidade}</Text>
-      ) : null}
-
       <View style={estilos.acoes}>
         <View style={estilos.botaoMetade}>
           <BotaoTatico
@@ -67,7 +64,7 @@ export function PainelResumoRota({
           <BotaoTatico
             titulo="INICIAR DISPUTA"
             variante="disputa"
-            aoPressionar={() => setAvisoFuncionalidade('Disponível na Fatia M5')}
+            aoPressionar={aoIniciarDisputa}
           />
         </View>
       </View>
@@ -131,10 +128,6 @@ const estilos = StyleSheet.create({
     fontWeight: '700',
     color: cores.textoPrimario,
     fontVariant: ['tabular-nums'],
-  },
-  aviso: {
-    ...tipografia.rotuloPequeno,
-    color: cores.accentAlerta,
   },
   acoes: {
     flexDirection: 'row',

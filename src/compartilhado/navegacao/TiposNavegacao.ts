@@ -1,3 +1,5 @@
+import { DetalhesRota } from '@/modulos/rotas/DetalhesRota';
+
 /**
  * Mapeamento de rotas e parâmetros da navegação raiz do aplicativo.
  */
@@ -8,6 +10,7 @@ export type ListaParametrosRaiz = {
   ListaRotas: undefined;
   DetalhesRota: { rotaId: string };
   RankingRota: { rotaId: string; nomeRota?: string };
+  DisputaRota: { rota: DetalhesRota; carroId?: string | null };
   PerfilPiloto: undefined;
   DiagnosticoSaude: undefined;
 };

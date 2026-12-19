@@ -79,6 +79,7 @@ export function TelaDetalhesRota({
                   nomeRota: rota.nome,
                 })
               }
+              aoIniciarDisputa={() => navigation.navigate('DisputaRota', { rota })}
             />
           </View>
         ) : null}

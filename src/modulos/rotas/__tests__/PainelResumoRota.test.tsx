@@ -23,10 +23,15 @@ const detalhesExemplo: DetalhesRota = {
 };
 
 describe('PainelResumoRota', () => {
-  it('deve exibir resumo da rota, acionar aoAbrirRanking e exibir aviso M5 em INICIAR DISPUTA', () => {
+  it('deve exibir resumo da rota e acionar aoAbrirRanking e aoIniciarDisputa', () => {
     const aoAbrirRanking = jest.fn();
+    const aoIniciarDisputa = jest.fn();
     const { getByText } = render(
-      <PainelResumoRota rota={detalhesExemplo} aoAbrirRanking={aoAbrirRanking} />,
+      <PainelResumoRota
+        rota={detalhesExemplo}
+        aoAbrirRanking={aoAbrirRanking}
+        aoIniciarDisputa={aoIniciarDisputa}
+      />,
     );
 
     expect(getByText('Interlagos Street')).toBeTruthy();
@@ -38,7 +43,7 @@ describe('PainelResumoRota', () => {
     expect(aoAbrirRanking).toHaveBeenCalledTimes(1);
 
     fireEvent.press(getByText('INICIAR DISPUTA'));
-    expect(getByText('Disponível na Fatia M5')).toBeTruthy();
+    expect(aoIniciarDisputa).toHaveBeenCalledTimes(1);
   });
 
   it('deve ocultar badge OFICIAL quando rota não for oficial', () => {
@@ -46,6 +51,7 @@ describe('PainelResumoRota', () => {
       <PainelResumoRota
         rota={{ ...detalhesExemplo, oficial: false }}
         aoAbrirRanking={jest.fn()}
+        aoIniciarDisputa={jest.fn()}
       />,
     );
 
