@@ -10,12 +10,16 @@ import { DetalhesRota } from './DetalhesRota';
 
 interface PropriedadesPainelResumoRota {
   rota: DetalhesRota;
+  aoAbrirRanking: () => void;
 }
 
 /**
  * Painel inferior compacto do HUD exibindo resumo da rota e ações principais.
  */
-export function PainelResumoRota({ rota }: PropriedadesPainelResumoRota): React.JSX.Element {
+export function PainelResumoRota({
+  rota,
+  aoAbrirRanking,
+}: PropriedadesPainelResumoRota): React.JSX.Element {
   const [avisoFuncionalidade, setAvisoFuncionalidade] = useState<string | null>(null);
 
   return (
@@ -55,7 +59,7 @@ export function PainelResumoRota({ rota }: PropriedadesPainelResumoRota): React.
           <BotaoTatico
             titulo="RANKING"
             variante="secundario"
-            aoPressionar={() => setAvisoFuncionalidade('Disponível na Fatia M4')}
+            aoPressionar={aoAbrirRanking}
           />
         </View>
 

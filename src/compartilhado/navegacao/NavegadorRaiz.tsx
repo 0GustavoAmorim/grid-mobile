@@ -10,6 +10,7 @@ import { TelaLogin } from '@/modulos/auth/TelaLogin';
 import { TelaPerfilPiloto } from '@/modulos/auth/TelaPerfilPiloto';
 import { TelaTermoSeguranca } from '@/modulos/auth/TelaTermoSeguranca';
 import { useSessaoPiloto } from '@/modulos/auth/useSessaoPiloto';
+import { TelaRankingRota } from '@/modulos/corrida/TelaRankingRota';
 import { TelaDetalhesRota } from '@/modulos/rotas/TelaDetalhesRota';
 import { TelaListaRotas } from '@/modulos/rotas/TelaListaRotas';
 import { TelaDiagnosticoSaude } from '@/modulos/saude/TelaDiagnosticoSaude';
@@ -57,6 +58,7 @@ export function NavegadorRaiz(): React.JSX.Element {
           <>
             <PilhaRaiz.Screen name="ListaRotas" component={TelaListaRotas} />
             <PilhaRaiz.Screen name="DetalhesRota" component={TelaDetalhesRota} />
+            <PilhaRaiz.Screen name="RankingRota" component={TelaRankingRota} />
             <PilhaRaiz.Screen name="PerfilPiloto" component={TelaPerfilPiloto} />
             <PilhaRaiz.Screen name="TermoSeguranca" component={TelaTermoSeguranca} />
             <PilhaRaiz.Screen name="DiagnosticoSaude" component={TelaDiagnosticoSaude} />
