@@ -13,6 +13,8 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BotaoTatico } from '@/compartilhado/componentes/BotaoTatico';
 import { CampoTextoHud } from '@/compartilhado/componentes/CampoTextoHud';
+import { OpcaoSeletor } from '@/compartilhado/componentes/OpcaoSeletor';
+import { SeletorBuscavelHud } from '@/compartilhado/componentes/SeletorBuscavelHud';
 import { ErroApi } from '@/compartilhado/http/ErroApi';
 import { ListaParametrosRaiz } from '@/compartilhado/navegacao/TiposNavegacao';
 import { bordas } from '@/compartilhado/tema/bordas';
@@ -22,6 +24,7 @@ import { tipografia } from '@/compartilhado/tema/tipografia';
 import { BadgeClasseCarro } from './BadgeClasseCarro';
 import { EstagioPreparacao } from './EstagioPreparacao';
 import { ResultadoSimulacaoClasse } from './ResultadoSimulacaoClasse';
+import { servicoCatalogoVeiculos } from './servicoCatalogoVeiculos';
 import { servicoGaragem } from './servicoGaragem';
 import { TipoTracao } from './TipoTracao';
 
@@ -38,8 +41,16 @@ const OPCOES_PREPARACAO: readonly EstagioPreparacao[] = [
   'Pista',
 ];
 
+function normalizarComparacao(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 /**
- * Formulário de cadastro e edição de veículo com simulador de classe em tempo real.
+ * Formulário de cadastro e edição de veículo com seletores em cascata e simulador de classe.
  */
 export function TelaFormularioCarro({
   navigation,
@@ -48,9 +59,25 @@ export function TelaFormularioCarro({
   const carroEdicao = route.params?.carro;
   const modoEdicao = Boolean(carroEdicao);
 
-  const [marca, setMarca] = useState(carroEdicao?.marca ?? '');
-  const [modelo, setModelo] = useState(carroEdicao?.modelo ?? '');
-  const [ano, setAno] = useState(carroEdicao ? String(carroEdicao.ano) : '');
+  const [marcaSelecionada, setMarcaSelecionada] = useState<OpcaoSeletor | null>(
+    carroEdicao ? { codigo: '', rotulo: carroEdicao.marca } : null,
+  );
+  const [modeloSelecionado, setModeloSelecionado] = useState<OpcaoSeletor | null>(
+    carroEdicao ? { codigo: '', rotulo: carroEdicao.modelo } : null,
+  );
+  const [anoSelecionado, setAnoSelecionado] = useState<OpcaoSeletor | null>(
+    carroEdicao
+      ? { codigo: String(carroEdicao.ano), rotulo: String(carroEdicao.ano) }
+      : null,
+  );
+
+  const [opcoesMarcas, setOpcoesMarcas] = useState<OpcaoSeletor[]>([]);
+  const [opcoesModelos, setOpcoesModelos] = useState<OpcaoSeletor[]>([]);
+  const [opcoesAnos, setOpcoesAnos] = useState<OpcaoSeletor[]>([]);
+  const [carregandoMarcas, setCarregandoMarcas] = useState(false);
+  const [carregandoModelos, setCarregandoModelos] = useState(false);
+  const [carregandoAnos, setCarregandoAnos] = useState(false);
+
   const [potenciaCv, setPotenciaCv] = useState(
     carroEdicao ? String(carroEdicao.potenciaCv) : '',
   );
@@ -66,6 +93,69 @@ export function TelaFormularioCarro({
   const [mensagemErro, setMensagemErro] = useState<string | null>(null);
 
   const sequenciaSimulacaoRef = useRef<number>(0);
+  const sequenciaModelosRef = useRef<number>(0);
+  const sequenciaAnosRef = useRef<number>(0);
+
+  useEffect(() => {
+    let ativo = true;
+    setCarregandoMarcas(true);
+
+    void servicoCatalogoVeiculos
+      .listarMarcas()
+      .then(async (marcas) => {
+        if (!ativo) {
+          return;
+        }
+        setOpcoesMarcas(marcas);
+
+        if (!carroEdicao) {
+          return;
+        }
+
+        const marcaAlvo = normalizarComparacao(carroEdicao.marca);
+        const marcaEncontrada = marcas.find(
+          (item) => normalizarComparacao(item.rotulo) === marcaAlvo,
+        );
+        if (!marcaEncontrada) {
+          return;
+        }
+
+        setMarcaSelecionada(marcaEncontrada);
+        const modelos = await servicoCatalogoVeiculos.listarModelosPorMarca(
+          marcaEncontrada.codigo,
+        );
+        if (!ativo) {
+          return;
+        }
+        setOpcoesModelos(modelos);
+
+        const modeloAlvo = normalizarComparacao(carroEdicao.modelo);
+        const modeloEncontrado = modelos.find(
+          (item) => normalizarComparacao(item.rotulo) === modeloAlvo,
+        );
+        if (!modeloEncontrado) {
+          return;
+        }
+
+        setModeloSelecionado(modeloEncontrado);
+        const anos = await servicoCatalogoVeiculos.listarAnosPorModelo(
+          marcaEncontrada.codigo,
+          modeloEncontrado.codigo,
+        );
+        if (ativo) {
+          setOpcoesAnos(anos);
+        }
+      })
+      .finally(() => {
+        if (ativo) {
+          setCarregandoMarcas(false);
+        }
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [carroEdicao]);
 
   useEffect(() => {
     const potenciaNumero = Number(potenciaCv.replace(',', '.'));
@@ -113,6 +203,57 @@ export function TelaFormularioCarro({
     };
   }, [potenciaCv, pesoKg]);
 
+  function lidarComSelecaoMarca(marca: OpcaoSeletor): void {
+    setMarcaSelecionada(marca);
+    setModeloSelecionado(null);
+    setAnoSelecionado(null);
+    setOpcoesModelos([]);
+    setOpcoesAnos([]);
+    sequenciaAnosRef.current += 1;
+
+    const sequencia = ++sequenciaModelosRef.current;
+    setCarregandoModelos(true);
+
+    void servicoCatalogoVeiculos
+      .listarModelosPorMarca(marca.codigo)
+      .then((modelos) => {
+        if (sequencia === sequenciaModelosRef.current) {
+          setOpcoesModelos(modelos);
+        }
+      })
+      .finally(() => {
+        if (sequencia === sequenciaModelosRef.current) {
+          setCarregandoModelos(false);
+        }
+      });
+  }
+
+  function lidarComSelecaoModelo(modelo: OpcaoSeletor): void {
+    if (!marcaSelecionada) {
+      return;
+    }
+
+    setModeloSelecionado(modelo);
+    setAnoSelecionado(null);
+    setOpcoesAnos([]);
+
+    const sequencia = ++sequenciaAnosRef.current;
+    setCarregandoAnos(true);
+
+    void servicoCatalogoVeiculos
+      .listarAnosPorModelo(marcaSelecionada.codigo, modelo.codigo)
+      .then((anos) => {
+        if (sequencia === sequenciaAnosRef.current) {
+          setOpcoesAnos(anos);
+        }
+      })
+      .finally(() => {
+        if (sequencia === sequenciaAnosRef.current) {
+          setCarregandoAnos(false);
+        }
+      });
+  }
+
   function lidarComVoltar(): void {
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -123,19 +264,19 @@ export function TelaFormularioCarro({
   }
 
   async function lidarComSalvar(): Promise<void> {
-    const marcaLimpa = marca.trim();
-    const modeloLimpo = modelo.trim();
-    const anoNumero = Number(ano);
+    const marcaLimpa = marcaSelecionada?.rotulo.trim() ?? '';
+    const modeloLimpo = modeloSelecionado?.rotulo.trim() ?? '';
+    const anoNumero = Number(anoSelecionado?.rotulo ?? '');
     const potenciaNumero = Number(potenciaCv.replace(',', '.'));
     const pesoNumero = Number(pesoKg.replace(',', '.'));
 
     if (!marcaLimpa || !modeloLimpo) {
-      setMensagemErro('Informe a marca e o modelo do veículo.');
+      setMensagemErro('Selecione a marca e o modelo do veículo.');
       return;
     }
 
     if (!Number.isInteger(anoNumero) || anoNumero < 1950 || anoNumero > 2100) {
-      setMensagemErro('Informe um ano válido.');
+      setMensagemErro('Selecione o ano do veículo.');
       return;
     }
 
@@ -215,28 +356,39 @@ export function TelaFormularioCarro({
             </Text>
           </View>
 
-          <CampoTextoHud
+          <SeletorBuscavelHud
             rotulo="MARCA"
-            placeholder="ex: Honda"
-            value={marca}
-            onChangeText={setMarca}
+            placeholder="Selecione a marca"
+            valorSelecionado={marcaSelecionada?.rotulo ?? null}
+            opcoes={opcoesMarcas}
+            carregando={carregandoMarcas}
+            aoSelecionar={lidarComSelecaoMarca}
           />
 
-          <CampoTextoHud
+          <SeletorBuscavelHud
             rotulo="MODELO"
-            placeholder="ex: Civic Si"
-            value={modelo}
-            onChangeText={setModelo}
+            placeholder={
+              marcaSelecionada ? 'Selecione o modelo' : 'Selecione a marca primeiro'
+            }
+            valorSelecionado={modeloSelecionado?.rotulo ?? null}
+            opcoes={opcoesModelos}
+            desabilitado={!marcaSelecionada}
+            carregando={carregandoModelos}
+            aoSelecionar={lidarComSelecaoModelo}
           />
 
           <View style={estilos.linhaCampos}>
             <View style={estilos.campoMetade}>
-              <CampoTextoHud
+              <SeletorBuscavelHud
                 rotulo="ANO"
-                placeholder="2020"
-                keyboardType="numeric"
-                value={ano}
-                onChangeText={setAno}
+                placeholder={
+                  modeloSelecionado ? 'Selecione o ano' : 'Selecione o modelo primeiro'
+                }
+                valorSelecionado={anoSelecionado?.rotulo ?? null}
+                opcoes={opcoesAnos}
+                desabilitado={!modeloSelecionado}
+                carregando={carregandoAnos}
+                aoSelecionar={setAnoSelecionado}
               />
             </View>
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { CarroGaragem } from '../CarroGaragem';
+import { servicoCatalogoVeiculos } from '../servicoCatalogoVeiculos';
 import { servicoGaragem } from '../servicoGaragem';
 import { TelaFormularioCarro } from '../TelaFormularioCarro';
 
@@ -31,6 +32,17 @@ function criarPropsNavegacao(carro?: CarroGaragem) {
 describe('TelaFormularioCarro', () => {
   beforeEach(() => {
     jest.useFakeTimers();
+    jest.spyOn(servicoCatalogoVeiculos, 'listarMarcas').mockResolvedValue([
+      { codigo: '23', rotulo: 'Chevrolet' },
+      { codigo: '25', rotulo: 'Honda' },
+    ]);
+    jest.spyOn(servicoCatalogoVeiculos, 'listarModelosPorMarca').mockResolvedValue([
+      { codigo: '101', rotulo: 'Camaro SS' },
+    ]);
+    jest.spyOn(servicoCatalogoVeiculos, 'listarAnosPorModelo').mockResolvedValue([
+      { codigo: '2023', rotulo: '2023' },
+      { codigo: '2022', rotulo: '2022' },
+    ]);
   });
 
   afterEach(() => {
@@ -38,29 +50,29 @@ describe('TelaFormularioCarro', () => {
     jest.restoreAllMocks();
   });
 
-  it('deve simular classe em tempo real com debounce de 400ms e cadastrar veículo', async () => {
+  it('deve selecionar Marca -> Modelo -> Ano em cascata, simular classe e cadastrar', async () => {
     const spySimular = jest.spyOn(servicoGaragem, 'simularClasse').mockResolvedValue({
-      potenciaCv: 206,
-      pesoKg: 1320,
-      relacaoPesoPotenciaKgPorCv: 6.41,
-      relacaoPotenciaPesoCvPorTon: 156.1,
-      classe: 'B',
-      descricaoFaixa: 'Esportivo intermediário',
+      potenciaCv: 461,
+      pesoKg: 1700,
+      relacaoPesoPotenciaKgPorCv: 3.69,
+      relacaoPotenciaPesoCvPorTon: 271.2,
+      classe: 'A',
+      descricaoFaixa: 'Alta performance',
     });
 
     const spyCadastrar = jest.spyOn(servicoGaragem, 'cadastrarCarro').mockResolvedValue({
       id: 'carro-1',
       pilotoId: 'piloto-1',
-      marca: 'Honda',
-      modelo: 'Civic Si',
-      ano: 2020,
-      tracao: 'FWD',
-      potenciaCv: 206,
-      pesoKg: 1320,
-      preparacao: 'Stage1',
-      relacaoPesoPotenciaKgPorCv: 6.41,
-      relacaoPotenciaPesoCvPorTon: 156.1,
-      classe: 'B',
+      marca: 'Chevrolet',
+      modelo: 'Camaro SS',
+      ano: 2023,
+      tracao: 'RWD',
+      potenciaCv: 461,
+      pesoKg: 1700,
+      preparacao: 'Original',
+      relacaoPesoPotenciaKgPorCv: 3.69,
+      relacaoPotenciaPesoCvPorTon: 271.2,
+      classe: 'A',
       urlFoto: null,
       principal: true,
       criadoEm: '2026-12-19T15:00:00Z',
@@ -71,49 +83,68 @@ describe('TelaFormularioCarro', () => {
     const nav = props.navigation as { goBack: jest.Mock };
     const { getByPlaceholderText, getByText } = render(<TelaFormularioCarro {...props} />);
 
-    fireEvent.changeText(getByPlaceholderText('ex: Honda'), 'Honda');
-    fireEvent.changeText(getByPlaceholderText('ex: Civic Si'), 'Civic Si');
-    fireEvent.changeText(getByPlaceholderText('2020'), '2020');
-    fireEvent.changeText(getByPlaceholderText('206'), '206');
-    fireEvent.changeText(getByPlaceholderText('1320'), '1320');
-    fireEvent.press(getByText('STAGE1'));
+    await waitFor(() => {
+      expect(servicoCatalogoVeiculos.listarMarcas).toHaveBeenCalledTimes(1);
+    });
+
+    // 1. Selecionar Marca: Chevrolet
+    fireEvent.press(getByText('Selecione a marca'));
+    fireEvent.press(getByText('Chevrolet'));
+
+    await waitFor(() => {
+      expect(servicoCatalogoVeiculos.listarModelosPorMarca).toHaveBeenCalledWith('23');
+    });
+
+    // 2. Selecionar Modelo: Camaro SS
+    fireEvent.press(getByText('Selecione o modelo'));
+    fireEvent.press(getByText('Camaro SS'));
+
+    await waitFor(() => {
+      expect(servicoCatalogoVeiculos.listarAnosPorModelo).toHaveBeenCalledWith('23', '101');
+    });
+
+    // 3. Selecionar Ano: 2023
+    fireEvent.press(getByText('Selecione o ano'));
+    fireEvent.press(getByText('2023'));
+
+    fireEvent.changeText(getByPlaceholderText('206'), '461');
+    fireEvent.changeText(getByPlaceholderText('1320'), '1700');
+    fireEvent.press(getByText('RWD'));
 
     await act(async () => {
       jest.advanceTimersByTime(450);
     });
 
     await waitFor(() => {
-      expect(spySimular).toHaveBeenCalledWith({ potenciaCv: 206, pesoKg: 1320 });
+      expect(spySimular).toHaveBeenCalledWith({ potenciaCv: 461, pesoKg: 1700 });
     });
 
-    expect(getByText('6,41 kg/cv')).toBeTruthy();
-    expect(getByText('156,1 cv/ton')).toBeTruthy();
-    expect(getByText('Esportivo intermediário')).toBeTruthy();
+    expect(getByText('3,69 kg/cv')).toBeTruthy();
 
     await act(async () => {
       fireEvent.press(getByText('CADASTRAR CARRO'));
     });
 
     expect(spyCadastrar).toHaveBeenCalledWith({
-      marca: 'Honda',
-      modelo: 'Civic Si',
-      ano: 2020,
-      tracao: 'FWD',
-      potenciaCv: 206,
-      pesoKg: 1320,
-      preparacao: 'Stage1',
+      marca: 'Chevrolet',
+      modelo: 'Camaro SS',
+      ano: 2023,
+      tracao: 'RWD',
+      potenciaCv: 461,
+      pesoKg: 1700,
+      preparacao: 'Original',
     });
     expect(nav.goBack).toHaveBeenCalledTimes(1);
   });
 
-  it('deve validar campos obrigatórios antes de enviar', async () => {
+  it('deve validar seleção obrigatória de marca e modelo antes de enviar', async () => {
     const { getByText } = render(<TelaFormularioCarro {...criarPropsNavegacao()} />);
 
     await act(async () => {
       fireEvent.press(getByText('CADASTRAR CARRO'));
     });
 
-    expect(getByText('Informe a marca e o modelo do veículo.')).toBeTruthy();
+    expect(getByText('Selecione a marca e o modelo do veículo.')).toBeTruthy();
   });
 
   it('deve preencher dados em modo edição e chamar atualizarCarro', async () => {
@@ -154,6 +185,9 @@ describe('TelaFormularioCarro', () => {
     const { getByText } = render(<TelaFormularioCarro {...props} />);
 
     expect(getByText('EDITAR CARRO')).toBeTruthy();
+    expect(getByText('Nissan')).toBeTruthy();
+    expect(getByText('Skyline R34')).toBeTruthy();
+    expect(getByText('1999')).toBeTruthy();
 
     await act(async () => {
       fireEvent.press(getByText('SALVAR ALTERAÇÕES'));
