@@ -5,6 +5,7 @@ export type ListaParametrosRaiz = {
   Login: undefined;
   Cadastro: { termoAceito?: boolean } | undefined;
   TermoSeguranca: { origem: 'cadastro' | 'sessao'; versao?: string } | undefined;
+  ListaRotas: undefined;
   PerfilPiloto: undefined;
   DiagnosticoSaude: undefined;
 };
