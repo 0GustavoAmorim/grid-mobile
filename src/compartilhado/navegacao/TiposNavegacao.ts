@@ -1,3 +1,4 @@
+import { CarroGaragem } from '@/modulos/garagem/CarroGaragem';
 import { DetalhesRota } from '@/modulos/rotas/DetalhesRota';
 
 /**
@@ -11,6 +12,8 @@ export type ListaParametrosRaiz = {
   DetalhesRota: { rotaId: string };
   RankingRota: { rotaId: string; nomeRota?: string };
   DisputaRota: { rota: DetalhesRota; carroId?: string | null };
+  Garagem: undefined;
+  FormularioCarro: { carro?: CarroGaragem } | undefined;
   PerfilPiloto: undefined;
   DiagnosticoSaude: undefined;
 };

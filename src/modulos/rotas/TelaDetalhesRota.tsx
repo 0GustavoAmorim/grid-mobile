@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,6 +8,8 @@ import { bordas } from '@/compartilhado/tema/bordas';
 import { cores } from '@/compartilhado/tema/cores';
 import { espacamentos } from '@/compartilhado/tema/espacamentos';
 import { tipografia } from '@/compartilhado/tema/tipografia';
+import { CarroGaragem } from '@/modulos/garagem/CarroGaragem';
+import { servicoGaragem } from '@/modulos/garagem/servicoGaragem';
 import { MapaRota } from './MapaRota';
 import { PainelResumoRota } from './PainelResumoRota';
 import { useDetalhesRota } from './useDetalhesRota';
@@ -23,6 +25,29 @@ export function TelaDetalhesRota({
 }: PropriedadesTelaDetalhesRota): React.JSX.Element {
   const { rotaId } = route.params;
   const { rota, carregando, mensagemErro, tentarNovamente } = useDetalhesRota(rotaId);
+  const [carroPrincipal, setCarroPrincipal] = useState<CarroGaragem | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+
+    async function carregarCarroPrincipal(): Promise<void> {
+      try {
+        const carros = await servicoGaragem.listarCarros();
+        if (!ativo) {
+          return;
+        }
+        setCarroPrincipal(carros.find((carro) => carro.principal) ?? null);
+      } catch {
+        // Silencioso: piloto pode não ter carros cadastrados ou estar offline.
+      }
+    }
+
+    void carregarCarroPrincipal();
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   function lidarComVoltar(): void {
     if (navigation.canGoBack()) {
@@ -73,13 +98,19 @@ export function TelaDetalhesRota({
           <View style={estilos.rodape} pointerEvents="box-none">
             <PainelResumoRota
               rota={rota}
+              carroPrincipal={carroPrincipal}
               aoAbrirRanking={() =>
                 navigation.navigate('RankingRota', {
                   rotaId: rota.id,
                   nomeRota: rota.nome,
                 })
               }
-              aoIniciarDisputa={() => navigation.navigate('DisputaRota', { rota })}
+              aoIniciarDisputa={() =>
+                navigation.navigate(
+                  'DisputaRota',
+                  carroPrincipal ? { rota, carroId: carroPrincipal.id } : { rota },
+                )
+              }
             />
           </View>
         ) : null}
