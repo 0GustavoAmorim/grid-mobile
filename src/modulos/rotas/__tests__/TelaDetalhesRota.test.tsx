@@ -99,8 +99,10 @@ describe('TelaDetalhesRota', () => {
       tentarNovamente: jest.fn(),
     });
 
+    const props = criarPropsNavegacao();
+    const nav = props.navigation as { navigate: jest.Mock };
     const { getAllByTestId, getByTestId, getByText } = render(
-      <TelaDetalhesRota {...criarPropsNavegacao()} />,
+      <TelaDetalhesRota {...props} />,
     );
 
     expect(getByTestId('mapa-nativo')).toBeTruthy();
@@ -108,6 +110,12 @@ describe('TelaDetalhesRota', () => {
     expect(getAllByTestId('mapa-circle')).toHaveLength(2);
     expect(getAllByTestId('mapa-marker')).toHaveLength(2);
     expect(getByText('Interlagos Street')).toBeTruthy();
+
+    fireEvent.press(getByText('RANKING'));
+    expect(nav.navigate).toHaveBeenCalledWith('RankingRota', {
+      rotaId: 'rota-1',
+      nomeRota: 'Interlagos Street',
+    });
   });
 
   it('deve renderizar estado de erro e permitir tentarNovamente', () => {
