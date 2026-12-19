@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BotaoTatico } from '@/compartilhado/componentes/BotaoTatico';
@@ -28,9 +28,26 @@ export function TelaPerfilPiloto({ navigation }: PropriedadesTelaPerfil): React.
     }
   }
 
+  function lidarComVoltarRotas(): void {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+      return;
+    }
+
+    navigation.navigate('ListaRotas');
+  }
+
   return (
     <SafeAreaView style={estilos.tela}>
       <View style={estilos.cabecalho}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Voltar para lista de rotas"
+          onPress={lidarComVoltarRotas}
+          style={estilos.botaoVoltarRotas}
+        >
+          <Text style={estilos.textoVoltarRotas}>← ROTAS</Text>
+        </Pressable>
         <Text style={estilos.marca}>GRID</Text>
         <Text style={estilos.subtitulo}>PERFIL DO PILOTO // SESSÃO ATIVA</Text>
       </View>
@@ -110,6 +127,15 @@ const estilos = StyleSheet.create({
   },
   cabecalho: {
     gap: espacamentos.xxs,
+  },
+  botaoVoltarRotas: {
+    alignSelf: 'flex-start',
+    paddingVertical: espacamentos.xxs,
+    marginBottom: espacamentos.xs,
+  },
+  textoVoltarRotas: {
+    ...tipografia.rotuloPequeno,
+    color: cores.accentPrimario,
   },
   marca: {
     ...tipografia.tituloHud,
