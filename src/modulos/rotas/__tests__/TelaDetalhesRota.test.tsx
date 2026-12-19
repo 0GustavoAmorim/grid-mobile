@@ -116,6 +116,11 @@ describe('TelaDetalhesRota', () => {
       rotaId: 'rota-1',
       nomeRota: 'Interlagos Street',
     });
+
+    fireEvent.press(getByText('INICIAR DISPUTA'));
+    expect(nav.navigate).toHaveBeenCalledWith('DisputaRota', {
+      rota: detalhesExemplo,
+    });
   });
 
   it('deve renderizar estado de erro e permitir tentarNovamente', () => {
