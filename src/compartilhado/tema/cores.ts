@@ -16,4 +16,6 @@ export const cores = {
   sucesso: '#22C55E',
   superficieSucessoSutil: 'rgba(0, 240, 255, 0.08)',
   superficieErroSutil: 'rgba(239, 68, 68, 0.12)',
+  cercaLargadaPreenchimento: 'rgba(0, 240, 255, 0.16)',
+  cercaChegadaPreenchimento: 'rgba(255, 42, 95, 0.16)',
 } as const;
