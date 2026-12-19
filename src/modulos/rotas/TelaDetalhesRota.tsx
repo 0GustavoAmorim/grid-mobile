@@ -71,7 +71,15 @@ export function TelaDetalhesRota({
 
         {!carregando && rota ? (
           <View style={estilos.rodape} pointerEvents="box-none">
-            <PainelResumoRota rota={rota} />
+            <PainelResumoRota
+              rota={rota}
+              aoAbrirRanking={() =>
+                navigation.navigate('RankingRota', {
+                  rotaId: rota.id,
+                  nomeRota: rota.nome,
+                })
+              }
+            />
           </View>
         ) : null}
       </SafeAreaView>
