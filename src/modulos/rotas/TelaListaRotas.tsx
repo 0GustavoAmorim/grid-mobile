@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -17,7 +17,6 @@ import { cores } from '@/compartilhado/tema/cores';
 import { espacamentos } from '@/compartilhado/tema/espacamentos';
 import { tipografia } from '@/compartilhado/tema/tipografia';
 import { CartaoRota } from './CartaoRota';
-import { ResumoRota } from './ResumoRota';
 import { useListaRotas } from './useListaRotas';
 
 type PropriedadesTelaListaRotas = NativeStackScreenProps<ListaParametrosRaiz, 'ListaRotas'>;
@@ -37,8 +36,6 @@ export function TelaListaRotas({ navigation }: PropriedadesTelaListaRotas): Reac
     recarregar,
     tentarNovamente,
   } = useListaRotas();
-
-  const [rotaSelecionada, setRotaSelecionada] = useState<ResumoRota | null>(null);
 
   function renderizarConteudoCentral(): React.JSX.Element {
     if (carregandoInicial) {
@@ -73,7 +70,10 @@ export function TelaListaRotas({ navigation }: PropriedadesTelaListaRotas): Reac
           rotas.length === 0 ? estilos.listaVaziaContainer : estilos.listaContainer
         }
         renderItem={({ item }) => (
-          <CartaoRota rota={item} aoSelecionar={(rota) => setRotaSelecionada(rota)} />
+          <CartaoRota
+            rota={item}
+            aoSelecionar={(rota) => navigation.navigate('DetalhesRota', { rotaId: rota.id })}
+          />
         )}
         onEndReached={() => void carregarProximaPagina()}
         onEndReachedThreshold={0.4}
@@ -118,27 +118,6 @@ export function TelaListaRotas({ navigation }: PropriedadesTelaListaRotas): Reac
           <Text style={estilos.textoBotaoPerfil}>PERFIL</Text>
         </Pressable>
       </View>
-
-      {rotaSelecionada ? (
-        <View style={estilos.avisoSelecao}>
-          <View style={estilos.avisoTextoGrupo}>
-            <Text style={estilos.avisoTitulo} numberOfLines={1}>
-              {rotaSelecionada.nome}
-            </Text>
-            <Text style={estilos.avisoMensagem}>
-              Mapa e detalhes disponíveis na próxima etapa (M3)
-            </Text>
-          </View>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Fechar aviso"
-            onPress={() => setRotaSelecionada(null)}
-          >
-            <Text style={estilos.avisoFechar}>OK</Text>
-          </Pressable>
-        </View>
-      ) : null}
 
       {renderizarConteudoCentral()}
     </SafeAreaView>
@@ -188,37 +167,6 @@ const estilos = StyleSheet.create({
   textoBotaoPerfil: {
     ...tipografia.rotuloPequeno,
     color: cores.accentPrimario,
-  },
-  avisoSelecao: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: espacamentos.sm,
-    marginHorizontal: espacamentos.md,
-    marginTop: espacamentos.sm,
-    padding: espacamentos.sm,
-    backgroundColor: cores.superficieSucessoSutil,
-    borderWidth: bordas.larguraFina,
-    borderColor: cores.accentPrimario,
-    borderRadius: bordas.raioPequeno,
-  },
-  avisoTextoGrupo: {
-    flex: 1,
-    gap: 2,
-  },
-  avisoTitulo: {
-    ...tipografia.rotuloPequeno,
-    color: cores.accentPrimario,
-  },
-  avisoMensagem: {
-    ...tipografia.corpo,
-    fontSize: 13,
-    color: cores.textoPrimario,
-  },
-  avisoFechar: {
-    ...tipografia.rotuloPequeno,
-    color: cores.accentPrimario,
-    paddingHorizontal: espacamentos.xs,
   },
   listaContainer: {
     padding: espacamentos.md,

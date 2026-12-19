@@ -28,4 +28,23 @@ describe('servicoRotas', () => {
     });
     expect(resultado).toEqual(respostaEsperada);
   });
+
+  it('deve consultar GET /api/v1/rotas/{id} em obterDetalhesRota', async () => {
+    const detalhesEsperados = {
+      id: 'rota-1',
+      nome: 'Marginal Expressa',
+    };
+
+    const spyRequisitar = jest
+      .spyOn(clienteApi, 'requisitar')
+      .mockResolvedValue(detalhesEsperados);
+
+    const resultado = await servicoRotas.obterDetalhesRota('rota-1');
+
+    expect(spyRequisitar).toHaveBeenCalledWith('/api/v1/rotas/rota-1', {
+      metodo: 'GET',
+      autenticado: false,
+    });
+    expect(resultado).toEqual(detalhesEsperados);
+  });
 });

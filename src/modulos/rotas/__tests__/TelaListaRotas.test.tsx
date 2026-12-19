@@ -68,7 +68,7 @@ describe('TelaListaRotas', () => {
     expect(getByText('CARREGANDO ROTAS...')).toBeTruthy();
   });
 
-  it('deve renderizar lista de rotas, exibir aviso M3 ao selecionar e navegar para PerfilPiloto', () => {
+  it('deve renderizar lista de rotas, navegar para DetalhesRota ao selecionar e para PerfilPiloto', () => {
     mockEstadoLista({
       rotas: [rotaExemplo],
       totalItens: 1,
@@ -76,17 +76,14 @@ describe('TelaListaRotas', () => {
 
     const props = criarPropsNavegacao();
     const navegacao = props.navigation as { navigate: jest.Mock };
-    const { getByText, queryByText } = render(<TelaListaRotas {...props} />);
+    const { getByText } = render(<TelaListaRotas {...props} />);
 
     expect(getByText('ROTAS')).toBeTruthy();
     expect(getByText('1 DISPONÍVEIS')).toBeTruthy();
     expect(getByText('Marginal Expressa')).toBeTruthy();
 
     fireEvent.press(getByText('Marginal Expressa'));
-    expect(getByText('Mapa e detalhes disponíveis na próxima etapa (M3)')).toBeTruthy();
-
-    fireEvent.press(getByText('OK'));
-    expect(queryByText('Mapa e detalhes disponíveis na próxima etapa (M3)')).toBeNull();
+    expect(navegacao.navigate).toHaveBeenCalledWith('DetalhesRota', { rotaId: 'rota-1' });
 
     fireEvent.press(getByText('PERFIL'));
     expect(navegacao.navigate).toHaveBeenCalledWith('PerfilPiloto');
