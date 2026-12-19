@@ -6,10 +6,12 @@ import { cores } from '@/compartilhado/tema/cores';
 import { espacamentos } from '@/compartilhado/tema/espacamentos';
 import { tipografia } from '@/compartilhado/tema/tipografia';
 import { formatarDistancia } from '@/compartilhado/utilitarios/formatadorDistancia';
+import { CarroGaragem } from '@/modulos/garagem/CarroGaragem';
 import { DetalhesRota } from './DetalhesRota';
 
 interface PropriedadesPainelResumoRota {
   rota: DetalhesRota;
+  carroPrincipal?: CarroGaragem | null;
   aoAbrirRanking: () => void;
   aoIniciarDisputa: () => void;
 }
@@ -19,6 +21,7 @@ interface PropriedadesPainelResumoRota {
  */
 export function PainelResumoRota({
   rota,
+  carroPrincipal = null,
   aoAbrirRanking,
   aoIniciarDisputa,
 }: PropriedadesPainelResumoRota): React.JSX.Element {
@@ -50,6 +53,15 @@ export function PainelResumoRota({
           </Text>
         </View>
       </View>
+
+      {carroPrincipal ? (
+        <View style={estilos.linhaCarro}>
+          <Text style={estilos.rotuloCarro}>CARRO PRINCIPAL</Text>
+          <Text style={estilos.nomeCarro} numberOfLines={1}>
+            {carroPrincipal.marca} {carroPrincipal.modelo} • CLASSE {carroPrincipal.classe}
+          </Text>
+        </View>
+      ) : null}
 
       <View style={estilos.acoes}>
         <View style={estilos.botaoMetade}>
@@ -128,6 +140,30 @@ const estilos = StyleSheet.create({
     fontWeight: '700',
     color: cores.textoPrimario,
     fontVariant: ['tabular-nums'],
+  },
+  linhaCarro: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: espacamentos.sm,
+    backgroundColor: cores.superficieVidro,
+    borderWidth: bordas.larguraFina,
+    borderColor: cores.bordaSutil,
+    borderRadius: bordas.raioPequeno,
+    paddingHorizontal: espacamentos.sm,
+    paddingVertical: espacamentos.xs,
+  },
+  rotuloCarro: {
+    ...tipografia.rotuloPequeno,
+    fontSize: 10,
+    color: cores.textoSecundario,
+  },
+  nomeCarro: {
+    ...tipografia.rotuloPequeno,
+    fontSize: 10,
+    color: cores.accentPrimario,
+    flex: 1,
+    textAlign: 'right',
   },
   acoes: {
     flexDirection: 'row',

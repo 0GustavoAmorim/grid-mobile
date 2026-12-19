@@ -109,14 +109,25 @@ export function TelaListaRotas({ navigation }: PropriedadesTelaListaRotas): Reac
           <Text style={estilos.contador}>{totalItens} DISPONÍVEIS</Text>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Abrir perfil do piloto"
-          onPress={() => navigation.navigate('PerfilPiloto')}
-          style={({ pressed }) => [estilos.botaoPerfil, pressed && estilos.botaoPressionado]}
-        >
-          <Text style={estilos.textoBotaoPerfil}>PERFIL</Text>
-        </Pressable>
+        <View style={estilos.acoesCabecalho}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Abrir garagem"
+            onPress={() => navigation.navigate('Garagem')}
+            style={({ pressed }) => [estilos.botaoGaragem, pressed && estilos.botaoPressionado]}
+          >
+            <Text style={estilos.textoBotaoGaragem}>GARAGEM</Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Abrir perfil do piloto"
+            onPress={() => navigation.navigate('PerfilPiloto')}
+            style={({ pressed }) => [estilos.botaoPerfil, pressed && estilos.botaoPressionado]}
+          >
+            <Text style={estilos.textoBotaoPerfil}>PERFIL</Text>
+          </Pressable>
+        </View>
       </View>
 
       {renderizarConteudoCentral()}
@@ -152,6 +163,23 @@ const estilos = StyleSheet.create({
     ...tipografia.rotuloPequeno,
     color: cores.textoSecundario,
     fontVariant: ['tabular-nums'],
+  },
+  acoesCabecalho: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacamentos.xs,
+  },
+  botaoGaragem: {
+    backgroundColor: cores.superficieCard,
+    borderWidth: bordas.larguraFina,
+    borderColor: cores.bordaSutil,
+    borderRadius: bordas.raioPequeno,
+    paddingHorizontal: espacamentos.sm,
+    paddingVertical: espacamentos.xs,
+  },
+  textoBotaoGaragem: {
+    ...tipografia.rotuloPequeno,
+    color: cores.textoPrimario,
   },
   botaoPerfil: {
     backgroundColor: cores.superficieCard,
