@@ -86,4 +86,19 @@ describe('TelaCadastro', () => {
       });
     });
   });
+
+  it('deve manter campos opcionais ocultos por padrão e exibi-los ao tocar no toggle', () => {
+    const { queryByPlaceholderText, getByText } = render(
+      <TelaCadastro {...criarPropsNavegacao()} />,
+    );
+
+    expect(queryByPlaceholderText('Seu nome')).toBeNull();
+    expect(queryByPlaceholderText('ex: São Paulo - SP')).toBeNull();
+
+    fireEvent.press(getByText('+ ADICIONAR NOME E REGIÃO (OPCIONAL)'));
+
+    expect(queryByPlaceholderText('Seu nome')).toBeTruthy();
+    expect(queryByPlaceholderText('ex: São Paulo - SP')).toBeTruthy();
+    expect(getByText('− OCULTAR OPCIONAIS')).toBeTruthy();
+  });
 });

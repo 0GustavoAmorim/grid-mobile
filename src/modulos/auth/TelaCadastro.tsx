@@ -17,6 +17,14 @@ type PropriedadesTelaCadastro = NativeStackScreenProps<ListaParametrosRaiz, 'Cad
 
 const VERSAO_TERMO_ATUAL = '1.0';
 
+const REQUISITOS_SENHA = [
+  { chave: 'comprimentoMinimo' as const, rotuloPendente: 'mínimo de 8 caracteres' },
+  { chave: 'temMaiuscula' as const, rotuloPendente: '1 maiúscula' },
+  { chave: 'temMinuscula' as const, rotuloPendente: '1 minúscula' },
+  { chave: 'temNumero' as const, rotuloPendente: '1 número' },
+  { chave: 'temSimbolo' as const, rotuloPendente: '1 símbolo' },
+];
+
 /**
  * Tela de cadastro de novo piloto com validação em tempo real de senha e aceite do termo.
  */
@@ -27,6 +35,7 @@ export function TelaCadastro({ navigation, route }: PropriedadesTelaCadastro): R
   const [apelido, setApelido] = useState('');
   const [nomeCompleto, setNomeCompleto] = useState('');
   const [regiao, setRegiao] = useState('');
+  const [mostrarOpcionais, setMostrarOpcionais] = useState(false);
   const [aceitouTermo, setAceitouTermo] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [mensagemErro, setMensagemErro] = useState<string | null>(null);
@@ -38,14 +47,12 @@ export function TelaCadastro({ navigation, route }: PropriedadesTelaCadastro): R
   }, [route.params?.termoAceito]);
 
   const validacaoSenha = validarSenhaForte(senha);
-
-  const itensChecklist = [
-    { rotulo: 'Mínimo de 8 caracteres', atendido: validacaoSenha.requisitos.comprimentoMinimo },
-    { rotulo: '1 letra maiúscula', atendido: validacaoSenha.requisitos.temMaiuscula },
-    { rotulo: '1 letra minúscula', atendido: validacaoSenha.requisitos.temMinuscula },
-    { rotulo: '1 número', atendido: validacaoSenha.requisitos.temNumero },
-    { rotulo: '1 símbolo (!@#$...)', atendido: validacaoSenha.requisitos.temSimbolo },
-  ];
+  const requisitosAtendidos = REQUISITOS_SENHA.filter(
+    (item) => validacaoSenha.requisitos[item.chave],
+  ).length;
+  const proximoRequisitoPendente = REQUISITOS_SENHA.find(
+    (item) => !validacaoSenha.requisitos[item.chave],
+  );
 
   async function lidarComCadastro(): Promise<void> {
     const emailLimpo = email.trim();
@@ -101,13 +108,25 @@ export function TelaCadastro({ navigation, route }: PropriedadesTelaCadastro): R
           keyboardShouldPersistTaps="handled"
         >
           <View style={estilos.cabecalho}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                if (navigation.canGoBack()) {
+                  navigation.goBack();
+                } else {
+                  navigation.navigate('Login');
+                }
+              }}
+              style={estilos.botaoVoltarTopo}
+            >
+              <Text style={estilos.textoVoltarTopo}>← VOLTAR</Text>
+            </Pressable>
             <Text style={estilos.titulo}>NOVO PILOTO</Text>
-            <Text style={estilos.subtitulo}>REGISTRO OFICIAL // GRID MOBILE</Text>
           </View>
 
-          <View style={estilos.cartaoHud}>
+          <View style={estilos.formulario}>
             <CampoTextoHud
-              rotulo="E-MAIL *"
+              rotulo="E-MAIL"
               placeholder="piloto@grid.com.br"
               keyboardType="email-address"
               autoCapitalize="none"
@@ -117,63 +136,90 @@ export function TelaCadastro({ navigation, route }: PropriedadesTelaCadastro): R
             />
 
             <CampoTextoHud
-              rotulo="APELIDO *"
+              rotulo="APELIDO"
               placeholder="ex: SennaNight"
               autoCapitalize="none"
               value={apelido}
               onChangeText={setApelido}
             />
 
-            <CampoTextoHud
-              rotulo="SENHA *"
-              placeholder="Crie uma senha forte"
-              secureTextEntry
-              autoCapitalize="none"
-              value={senha}
-              onChangeText={setSenha}
-            />
+            <View style={estilos.grupoSenha}>
+              <CampoTextoHud
+                rotulo="SENHA"
+                placeholder="Crie uma senha forte"
+                secureTextEntry
+                autoCapitalize="none"
+                value={senha}
+                onChangeText={setSenha}
+              />
 
-            <View style={estilos.checklist}>
-              <Text style={estilos.rotuloChecklist}>REQUISITOS DA SENHA</Text>
-              {itensChecklist.map((item) => (
-                <View key={item.rotulo} style={estilos.linhaChecklist}>
-                  <View
-                    style={[
-                      estilos.indicadorItem,
-                      {
-                        backgroundColor: item.atendido
-                          ? cores.accentPrimario
-                          : cores.bordaSutil,
-                      },
-                    ]}
-                  />
+              {senha.length > 0 ? (
+                <View style={estilos.blocoForcaSenha}>
+                  <View style={estilos.barraSegmentada}>
+                    {REQUISITOS_SENHA.map((item, indice) => (
+                      <View
+                        key={item.chave}
+                        style={[
+                          estilos.segmentoForca,
+                          {
+                            backgroundColor:
+                              indice < requisitosAtendidos
+                                ? cores.accentPrimario
+                                : cores.bordaSutil,
+                          },
+                        ]}
+                      />
+                    ))}
+                  </View>
                   <Text
                     style={[
-                      estilos.textoItem,
-                      { color: item.atendido ? cores.textoPrimario : cores.textoSecundario },
+                      estilos.textoForcaSenha,
+                      {
+                        color: validacaoSenha.valida
+                          ? cores.accentPrimario
+                          : cores.textoSecundario,
+                      },
                     ]}
                   >
-                    {item.rotulo}
+                    {validacaoSenha.valida
+                      ? 'SENHA FORTE'
+                      : `Falta: ${proximoRequisitoPendente?.rotuloPendente ?? ''}`}
                   </Text>
                 </View>
-              ))}
+              ) : null}
             </View>
 
-            <CampoTextoHud
-              rotulo="NOME COMPLETO (OPCIONAL)"
-              placeholder="Seu nome"
-              value={nomeCompleto}
-              onChangeText={setNomeCompleto}
-            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setMostrarOpcionais((anterior) => !anterior)}
+              style={estilos.botaoToggleOpcionais}
+            >
+              <Text style={estilos.textoToggleOpcionais}>
+                {mostrarOpcionais
+                  ? '− OCULTAR OPCIONAIS'
+                  : '+ ADICIONAR NOME E REGIÃO (OPCIONAL)'}
+              </Text>
+            </Pressable>
 
-            <CampoTextoHud
-              rotulo="REGIÃO (OPCIONAL)"
-              placeholder="ex: São Paulo - SP"
-              value={regiao}
-              onChangeText={setRegiao}
-            />
+            {mostrarOpcionais ? (
+              <View style={estilos.grupoOpcionais}>
+                <CampoTextoHud
+                  rotulo="NOME COMPLETO"
+                  placeholder="Seu nome"
+                  value={nomeCompleto}
+                  onChangeText={setNomeCompleto}
+                />
 
-            <View style={estilos.blocoTermo}>
+                <CampoTextoHud
+                  rotulo="REGIÃO"
+                  placeholder="ex: São Paulo - SP"
+                  value={regiao}
+                  onChangeText={setRegiao}
+                />
+              </View>
+            ) : null}
+
+            <View style={estilos.linhaTermo}>
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: aceitouTermo }}
@@ -202,7 +248,7 @@ export function TelaCadastro({ navigation, route }: PropriedadesTelaCadastro): R
                   })
                 }
               >
-                <Text style={estilos.linkTermo}>LER TERMO COMPLETO</Text>
+                <Text style={estilos.linkTermo}>LER TERMO</Text>
               </Pressable>
             </View>
 
@@ -218,20 +264,6 @@ export function TelaCadastro({ navigation, route }: PropriedadesTelaCadastro): R
               aoPressionar={() => void lidarComCadastro()}
             />
           </View>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              if (navigation.canGoBack()) {
-                navigation.goBack();
-              } else {
-                navigation.navigate('Login');
-              }
-            }}
-            style={estilos.botaoVoltar}
-          >
-            <Text style={estilos.textoVoltar}>JÁ POSSUI CONTA? VOLTAR AO LOGIN</Text>
-          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -247,65 +279,68 @@ const estilos = StyleSheet.create({
     flex: 1,
   },
   conteudo: {
-    paddingHorizontal: espacamentos.md,
+    paddingHorizontal: espacamentos.lg,
     paddingVertical: espacamentos.lg,
-    gap: espacamentos.md,
+    gap: espacamentos.lg,
   },
   cabecalho: {
-    gap: espacamentos.xxs,
+    gap: espacamentos.sm,
+  },
+  botaoVoltarTopo: {
+    alignSelf: 'flex-start',
+    paddingVertical: espacamentos.xxs,
+  },
+  textoVoltarTopo: {
+    ...tipografia.rotuloPequeno,
+    color: cores.textoSecundario,
   },
   titulo: {
     ...tipografia.tituloHud,
     fontSize: 26,
     color: cores.textoPrimario,
   },
-  subtitulo: {
-    ...tipografia.rotuloPequeno,
-    color: cores.textoSecundario,
-  },
-  cartaoHud: {
-    backgroundColor: cores.superficieCard,
-    borderWidth: bordas.larguraFina,
-    borderColor: cores.bordaSutil,
-    borderRadius: bordas.raioPadrao,
-    padding: espacamentos.md,
+  formulario: {
     gap: espacamentos.md,
   },
-  checklist: {
-    backgroundColor: cores.superficieVidro,
-    borderWidth: bordas.larguraFina,
-    borderColor: cores.bordaSutil,
-    borderRadius: bordas.raioPequeno,
-    padding: espacamentos.sm,
+  grupoSenha: {
     gap: espacamentos.xs,
   },
-  rotuloChecklist: {
+  blocoForcaSenha: {
+    gap: espacamentos.xxs,
+  },
+  barraSegmentada: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  segmentoForca: {
+    flex: 1,
+    height: 3,
+    borderRadius: 2,
+  },
+  textoForcaSenha: {
+    ...tipografia.rotuloPequeno,
+    fontSize: 10,
+  },
+  botaoToggleOpcionais: {
+    alignSelf: 'flex-start',
+    paddingVertical: espacamentos.xxs,
+  },
+  textoToggleOpcionais: {
     ...tipografia.rotuloPequeno,
     color: cores.textoSecundario,
   },
-  linhaChecklist: {
+  grupoOpcionais: {
+    gap: espacamentos.md,
+  },
+  linhaTermo: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: espacamentos.xs,
-  },
-  indicadorItem: {
-    width: 8,
-    height: 8,
-    borderRadius: 2,
-  },
-  textoItem: {
-    ...tipografia.corpo,
-    fontSize: 13,
-  },
-  blocoTermo: {
-    backgroundColor: cores.superficieVidro,
-    borderWidth: bordas.larguraFina,
-    borderColor: cores.bordaSutil,
-    borderRadius: bordas.raioPequeno,
-    padding: espacamentos.sm,
-    gap: espacamentos.xs,
+    justifyContent: 'space-between',
+    gap: espacamentos.sm,
+    paddingVertical: espacamentos.xs,
   },
   linhaCheckbox: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: espacamentos.sm,
@@ -330,6 +365,7 @@ const estilos = StyleSheet.create({
   },
   textoTermo: {
     ...tipografia.corpo,
+    fontSize: 13,
     color: cores.textoPrimario,
     flex: 1,
   },
@@ -347,13 +383,5 @@ const estilos = StyleSheet.create({
   textoErro: {
     ...tipografia.corpo,
     color: cores.textoPrimario,
-  },
-  botaoVoltar: {
-    alignItems: 'center',
-    paddingVertical: espacamentos.xs,
-  },
-  textoVoltar: {
-    ...tipografia.rotuloPequeno,
-    color: cores.textoSecundario,
   },
 });
