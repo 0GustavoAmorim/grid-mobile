@@ -124,12 +124,19 @@ describe('useGravadorCorrida', () => {
 
     expect(result.current.estado).toBe('em_disputa');
     expect(result.current.quantidadePontos).toBe(1);
+    expect(result.current.posicaoAtual).toEqual({
+      latitude: -23.7,
+      longitude: -46.69,
+      direcaoGraus: 90,
+    });
+    expect(result.current.rastroPercorrido).toEqual([{ latitude: -23.7, longitude: -46.69 }]);
 
     // Ponto intermediário (sequência 2)
     act(() => {
       callbackGps(criarLocalizacao(-23.705, -46.695, 1_700_000_001_000));
     });
     expect(result.current.quantidadePontos).toBe(2);
+    expect(result.current.rastroPercorrido).toHaveLength(2);
 
     // Entra na cerca de chegada -> finaliza e envia automaticamente
     await act(async () => {

@@ -4,11 +4,17 @@ import { bordas } from '@/compartilhado/tema/bordas';
 import { cores } from '@/compartilhado/tema/cores';
 import { espacamentos } from '@/compartilhado/tema/espacamentos';
 import { tipografia } from '@/compartilhado/tema/tipografia';
+import { CoordenadaMapa } from './CoordenadaMapa';
 import { converterTrajetoParaMapa, paraCoordenadaMapa } from './conversorCoordenadas';
 import { DetalhesRota } from './DetalhesRota';
+import { PosicaoPilotoMapa } from './PosicaoPilotoMapa';
 
 interface PropriedadesMapaRota {
   rota: DetalhesRota;
+  mostrarLocalizacaoUsuario?: boolean;
+  posicaoPiloto?: PosicaoPilotoMapa | null;
+  rastroPercorrido?: readonly CoordenadaMapa[];
+  seguirPiloto?: boolean;
 }
 
 interface PontoNormalizado {
@@ -19,14 +25,15 @@ interface PontoNormalizado {
 function normalizarPontos(
   pontos: readonly { latitude: number; longitude: number }[],
 ): PontoNormalizado[] {
-  if (pontos.length === 0) {
+  const primeiro = pontos[0];
+  if (!primeiro) {
     return [];
   }
 
-  let latMin = pontos[0]!.latitude;
-  let latMax = pontos[0]!.latitude;
-  let lngMin = pontos[0]!.longitude;
-  let lngMax = pontos[0]!.longitude;
+  let latMin = primeiro.latitude;
+  let latMax = primeiro.latitude;
+  let lngMin = primeiro.longitude;
+  let lngMax = primeiro.longitude;
 
   for (const ponto of pontos) {
     if (ponto.latitude < latMin) latMin = ponto.latitude;
@@ -45,22 +52,30 @@ function normalizarPontos(
 }
 
 /**
- * Preview tático para Expo Web exibindo o traçado normalizado e raios das cercas.
+ * Preview tático para Expo Web exibindo traçado, cercas e posição opcional do piloto.
  */
-export function MapaRota({ rota }: PropriedadesMapaRota): React.JSX.Element {
-  const { pontosNormalizados, inicio, fim } = useMemo(() => {
+export function MapaRota({
+  rota,
+  posicaoPiloto = null,
+}: PropriedadesMapaRota): React.JSX.Element {
+  const { pontosNormalizados, inicio, fim, pilotoNormalizado } = useMemo(() => {
     const largada = paraCoordenadaMapa(rota.pontoLargada);
     const chegada = paraCoordenadaMapa(rota.pontoChegada);
     const trajeto = converterTrajetoParaMapa(rota.trajeto);
-    const lista = trajeto.length >= 2 ? trajeto : [largada, chegada];
-    const normalizados = normalizarPontos(lista);
+    const listaBase = trajeto.length >= 2 ? trajeto : [largada, chegada];
+    const listaComPiloto = posicaoPiloto
+      ? [...listaBase, { latitude: posicaoPiloto.latitude, longitude: posicaoPiloto.longitude }]
+      : listaBase;
+    const normalizados = normalizarPontos(listaComPiloto);
+    const normalizadosRota = normalizados.slice(0, listaBase.length);
 
     return {
-      pontosNormalizados: normalizados,
-      inicio: normalizados[0] ?? { xPercent: 20, yPercent: 70 },
-      fim: normalizados[normalizados.length - 1] ?? { xPercent: 80, yPercent: 25 },
+      pontosNormalizados: normalizadosRota,
+      inicio: normalizadosRota[0] ?? { xPercent: 20, yPercent: 70 },
+      fim: normalizadosRota[normalizadosRota.length - 1] ?? { xPercent: 80, yPercent: 25 },
+      pilotoNormalizado: posicaoPiloto ? normalizados[normalizados.length - 1] ?? null : null,
     };
-  }, [rota]);
+  }, [rota, posicaoPiloto]);
 
   return (
     <View style={estilos.container}>
@@ -106,6 +121,18 @@ export function MapaRota({ rota }: PropriedadesMapaRota): React.JSX.Element {
               { left: `${fim.xPercent}%`, top: `${fim.yPercent}%` },
             ]}
           />
+
+          {pilotoNormalizado ? (
+            <View
+              style={[
+                estilos.marcadorPiloto,
+                {
+                  left: `${pilotoNormalizado.xPercent}%`,
+                  top: `${pilotoNormalizado.yPercent}%`,
+                },
+              ]}
+            />
+          ) : null}
         </View>
 
         <View style={estilos.legenda}>
@@ -201,6 +228,17 @@ const estilos = StyleSheet.create({
     marginTop: -6,
     borderRadius: 6,
     backgroundColor: cores.accentDisputa,
+  },
+  marcadorPiloto: {
+    position: 'absolute',
+    width: 14,
+    height: 14,
+    marginLeft: -7,
+    marginTop: -7,
+    borderRadius: 7,
+    backgroundColor: cores.textoPrimario,
+    borderWidth: 2,
+    borderColor: cores.accentPrimario,
   },
   legenda: {
     flexDirection: 'row',

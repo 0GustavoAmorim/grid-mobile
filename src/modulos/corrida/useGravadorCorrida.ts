@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
 import { ErroApi } from '@/compartilhado/http/ErroApi';
 import { CoordenadaGeografica } from '@/compartilhado/tipos/CoordenadaGeografica';
+import { CoordenadaMapa } from '@/modulos/rotas/CoordenadaMapa';
 import { DetalhesRota } from '@/modulos/rotas/DetalhesRota';
+import { PosicaoPilotoMapa } from '@/modulos/rotas/PosicaoPilotoMapa';
 import {
   calcularDistanciaMetros,
   converterVelocidadeParaKmh,
@@ -23,6 +25,8 @@ interface ResultadoGravadorCorrida {
   dentroCercaLargada: boolean;
   progresso: number;
   quantidadePontos: number;
+  posicaoAtual: PosicaoPilotoMapa | null;
+  rastroPercorrido: CoordenadaMapa[];
   tentativaVeredito: TentativaCorrida | null;
   mensagemErro: string | null;
   iniciarDisputaManual: () => void;
@@ -77,6 +81,8 @@ export function useGravadorCorrida(
   const [dentroCercaLargada, setDentroCercaLargada] = useState<boolean>(false);
   const [progresso, setProgresso] = useState<number>(0);
   const [quantidadePontos, setQuantidadePontos] = useState<number>(0);
+  const [posicaoAtual, setPosicaoAtual] = useState<PosicaoPilotoMapa | null>(null);
+  const [rastroPercorrido, setRastroPercorrido] = useState<CoordenadaMapa[]>([]);
   const [tentativaVeredito, setTentativaVeredito] = useState<TentativaCorrida | null>(null);
   const [mensagemErro, setMensagemErro] = useState<string | null>(null);
 
@@ -170,6 +176,9 @@ export function useGravadorCorrida(
       pontosRef.current.push(ponto);
       ultimoTimestampMsRef.current = timestampMs;
       setQuantidadePontos(1);
+      setRastroPercorrido([{ latitude: ponto.latitude, longitude: ponto.longitude }]);
+    } else {
+      setRastroPercorrido([]);
     }
 
     atualizarEstado('em_disputa');
@@ -191,7 +200,13 @@ export function useGravadorCorrida(
         longitude: localizacao.coords.longitude,
       };
       const velocidadeKmh = converterVelocidadeParaKmh(localizacao.coords.speed);
+      const direcaoGraus = normalizarDirecaoGraus(localizacao.coords.heading);
       setVelocidadeAtualKmh(velocidadeKmh);
+      setPosicaoAtual({
+        latitude: posicao.latitude,
+        longitude: posicao.longitude,
+        direcaoGraus,
+      });
 
       const distLargada = calcularDistanciaMetros(posicao, rota.pontoLargada);
       const naLargada = estaDentroDaCerca(
@@ -222,6 +237,10 @@ export function useGravadorCorrida(
       pontosRef.current.push(ponto);
       ultimoTimestampMsRef.current = timestampMs;
       setQuantidadePontos(pontosRef.current.length);
+      setRastroPercorrido((anterior) => [
+        ...anterior,
+        { latitude: ponto.latitude, longitude: ponto.longitude },
+      ]);
 
       const distRestante = calcularDistanciaMetros(posicao, rota.pontoChegada);
       setDistanciaRestanteMetros(distRestante);
@@ -248,36 +267,44 @@ export function useGravadorCorrida(
     setTempoDecorridoMs(0);
     setQuantidadePontos(0);
     setProgresso(0);
+    setRastroPercorrido([]);
     setDistanciaRestanteMetros(rota.distanciaMetros);
     atualizarEstado('aguardando_permissao');
 
-    const permissao = await Location.requestForegroundPermissionsAsync();
-    if (!montadoRef.current) {
-      return;
+    try {
+      const permissao = await Location.requestForegroundPermissionsAsync();
+      if (!montadoRef.current) {
+        return;
+      }
+
+      if (permissao.status !== 'granted') {
+        atualizarEstado('permissao_negada');
+        return;
+      }
+
+      atualizarEstado('aguardando_largada');
+
+      const sub = await Location.watchPositionAsync(
+        {
+          accuracy: Location.Accuracy.BestForNavigation,
+          timeInterval: 1000,
+          distanceInterval: 0,
+        },
+        processarLocalizacao,
+      );
+
+      if (!montadoRef.current) {
+        sub.remove();
+        return;
+      }
+
+      subscriptionRef.current = sub;
+    } catch {
+      if (montadoRef.current) {
+        setMensagemErro('Não foi possível iniciar o sensor de GPS.');
+        atualizarEstado('erro');
+      }
     }
-
-    if (permissao.status !== 'granted') {
-      atualizarEstado('permissao_negada');
-      return;
-    }
-
-    atualizarEstado('aguardando_largada');
-
-    const sub = await Location.watchPositionAsync(
-      {
-        accuracy: Location.Accuracy.BestForNavigation,
-        timeInterval: 1000,
-        distanceInterval: 0,
-      },
-      processarLocalizacao,
-    );
-
-    if (!montadoRef.current) {
-      sub.remove();
-      return;
-    }
-
-    subscriptionRef.current = sub;
   }, [rota.distanciaMetros, limparRecursos, atualizarEstado, processarLocalizacao]);
 
   useEffect(() => {
@@ -301,6 +328,7 @@ export function useGravadorCorrida(
   const abortarDisputa = useCallback(() => {
     limparRecursos();
     pontosRef.current = [];
+    setRastroPercorrido([]);
   }, [limparRecursos]);
 
   return {
@@ -312,6 +340,8 @@ export function useGravadorCorrida(
     dentroCercaLargada,
     progresso,
     quantidadePontos,
+    posicaoAtual,
+    rastroPercorrido,
     tentativaVeredito,
     mensagemErro,
     iniciarDisputaManual: iniciarCronometroEDisputa,

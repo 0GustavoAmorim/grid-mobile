@@ -14,11 +14,16 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
+const mockMapaRota = jest.fn((_props: Record<string, unknown>) => null);
+
 jest.mock('@/modulos/rotas/MapaRota', () => {
   const ReactLib = require('react');
   const { View } = require('react-native');
   return {
-    MapaRota: () => ReactLib.createElement(View, { testID: 'mapa-rota-fundo' }),
+    MapaRota: (props: Record<string, unknown>) => {
+      mockMapaRota(props);
+      return ReactLib.createElement(View, { testID: 'mapa-rota-fundo' });
+    },
   };
 });
 
@@ -90,6 +95,8 @@ function mockGravador(sobrescrita: Partial<ReturnType<typeof useGravadorCorrida>
     dentroCercaLargada: false,
     progresso: 0,
     quantidadePontos: 0,
+    posicaoAtual: null,
+    rastroPercorrido: [],
     tentativaVeredito: null,
     mensagemErro: null,
     iniciarDisputaManual: jest.fn(),
@@ -144,6 +151,11 @@ describe('TelaDisputaRota', () => {
       distanciaRestanteMetros: 2100,
       progresso: 0.5,
       quantidadePontos: 5,
+      posicaoAtual: { latitude: -23.705, longitude: -46.695, direcaoGraus: 120 },
+      rastroPercorrido: [
+        { latitude: -23.7, longitude: -46.69 },
+        { latitude: -23.705, longitude: -46.695 },
+      ],
       abortarDisputa,
       finalizarDisputa,
     });
@@ -151,6 +163,18 @@ describe('TelaDisputaRota', () => {
     const props = criarPropsNavegacao();
     const nav = props.navigation as { goBack: jest.Mock };
     const { getByText, queryByText } = render(<TelaDisputaRota {...props} />);
+
+    expect(mockMapaRota).toHaveBeenCalledWith(
+      expect.objectContaining({
+        posicaoPiloto: { latitude: -23.705, longitude: -46.695, direcaoGraus: 120 },
+        rastroPercorrido: [
+          { latitude: -23.7, longitude: -46.69 },
+          { latitude: -23.705, longitude: -46.695 },
+        ],
+        seguirPiloto: true,
+        mostrarLocalizacaoUsuario: false,
+      }),
+    );
 
     expect(queryByText('← VOLTAR')).toBeNull();
     expect(getByText('00:12.345')).toBeTruthy();

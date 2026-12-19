@@ -35,7 +35,7 @@ export function TelaDetalhesRota({
 
   return (
     <View style={estilos.tela}>
-      {rota ? <MapaRota rota={rota} /> : null}
+      {rota ? <MapaRota rota={rota} mostrarLocalizacaoUsuario /> : null}
 
       <SafeAreaView style={estilos.camadaHud} pointerEvents="box-none">
         <View style={estilos.topo} pointerEvents="box-none">

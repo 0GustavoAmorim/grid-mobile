@@ -34,6 +34,8 @@ export function TelaDisputaRota({
     dentroCercaLargada,
     progresso,
     quantidadePontos,
+    posicaoAtual,
+    rastroPercorrido,
     tentativaVeredito,
     mensagemErro,
     iniciarDisputaManual,
@@ -68,7 +70,13 @@ export function TelaDisputaRota({
 
   return (
     <View style={estilos.tela}>
-      <MapaRota rota={rota} />
+      <MapaRota
+        rota={rota}
+        posicaoPiloto={posicaoAtual}
+        rastroPercorrido={rastroPercorrido}
+        seguirPiloto={estado === 'em_disputa' || estado === 'aguardando_largada'}
+        mostrarLocalizacaoUsuario={!posicaoAtual}
+      />
 
       <SafeAreaView style={estilos.camadaHud} pointerEvents="box-none">
         {estado === 'em_disputa' ? (
