@@ -15,4 +15,7 @@ export interface ResumoRota {
   cidade: string | null;
   estado: string | null;
   criadoEm: string;
+  distanciaAteLargadaMetros?: number | null;
+  publica?: boolean;
+  criadoPorPilotoId?: string | null;
 }

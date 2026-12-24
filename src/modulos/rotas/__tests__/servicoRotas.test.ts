@@ -6,7 +6,7 @@ describe('servicoRotas', () => {
     jest.restoreAllMocks();
   });
 
-  it('deve consultar GET /api/v1/rotas com paginação padrão sem autenticação obrigatória', async () => {
+  it('deve consultar GET /api/v1/rotas com paginação padrão autenticado', async () => {
     const respostaEsperada = {
       itens: [],
       pagina: 1,
@@ -24,12 +24,37 @@ describe('servicoRotas', () => {
 
     expect(spyRequisitar).toHaveBeenCalledWith('/api/v1/rotas?pagina=1&tamanhoPagina=20', {
       metodo: 'GET',
-      autenticado: false,
+      autenticado: true,
     });
     expect(resultado).toEqual(respostaEsperada);
   });
 
-  it('deve consultar GET /api/v1/rotas/{id} em obterDetalhesRota', async () => {
+  it('deve enviar latitude, longitude e raioKm quando filtro de proximidade for informado', async () => {
+    const spyRequisitar = jest.spyOn(clienteApi, 'requisitar').mockResolvedValue({
+      itens: [],
+      pagina: 1,
+      tamanhoPagina: 20,
+      totalItens: 0,
+      totalPaginas: 0,
+      temProximaPagina: false,
+    });
+
+    await servicoRotas.listarRotas(1, 20, {
+      latitude: -23.5505,
+      longitude: -46.6333,
+      raioKm: 10,
+    });
+
+    expect(spyRequisitar).toHaveBeenCalledWith(
+      '/api/v1/rotas?pagina=1&tamanhoPagina=20&latitude=-23.5505&longitude=-46.6333&raioKm=10',
+      {
+        metodo: 'GET',
+        autenticado: true,
+      },
+    );
+  });
+
+  it('deve consultar GET /api/v1/rotas/{id} autenticado em obterDetalhesRota', async () => {
     const detalhesEsperados = {
       id: 'rota-1',
       nome: 'Marginal Expressa',
@@ -43,7 +68,7 @@ describe('servicoRotas', () => {
 
     expect(spyRequisitar).toHaveBeenCalledWith('/api/v1/rotas/rota-1', {
       metodo: 'GET',
-      autenticado: false,
+      autenticado: true,
     });
     expect(resultado).toEqual(detalhesEsperados);
   });
