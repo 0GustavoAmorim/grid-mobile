@@ -51,4 +51,19 @@ describe('CartaoRota', () => {
     expect(getByText('850 m')).toBeTruthy();
     expect(queryByText('OFICIAL')).toBeNull();
   });
+
+  it('deve exibir distância até a largada e badge PRIVADA quando aplicável', () => {
+    const rotaPrivadaProxima: ResumoRota = {
+      ...rotaOficial,
+      id: 'rota-3',
+      oficial: false,
+      publica: false,
+      distanciaAteLargadaMetros: 2400,
+    };
+
+    const { getByText } = render(<CartaoRota rota={rotaPrivadaProxima} />);
+
+    expect(getByText('PRIVADA')).toBeTruthy();
+    expect(getByText('A 2,4 km')).toBeTruthy();
+  });
 });

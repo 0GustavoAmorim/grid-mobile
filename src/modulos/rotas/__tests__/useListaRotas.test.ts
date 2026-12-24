@@ -1,8 +1,15 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import * as Location from 'expo-location';
 import { ErroApi } from '@/compartilhado/http/ErroApi';
 import { ResumoRota } from '../ResumoRota';
 import { servicoRotas } from '../servicoRotas';
 import { useListaRotas } from '../useListaRotas';
+
+jest.mock('expo-location', () => ({
+  Accuracy: { Balanced: 3 },
+  requestForegroundPermissionsAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn(),
+}));
 
 function criarRota(id: string, nome: string): ResumoRota {
   return {
@@ -59,7 +66,7 @@ describe('useListaRotas', () => {
       await result.current.carregarProximaPagina();
     });
 
-    expect(spyListar).toHaveBeenNthCalledWith(2, 2, 2);
+    expect(spyListar).toHaveBeenNthCalledWith(2, 2, 2, null);
     expect(result.current.rotas.map((r) => r.id)).toEqual(['r1', 'r2', 'r3']);
     expect(result.current.temProximaPagina).toBe(false);
 
@@ -112,5 +119,69 @@ describe('useListaRotas', () => {
 
     expect(spyListar).toHaveBeenCalledTimes(3);
     expect(result.current.totalItens).toBe(2);
+  });
+
+  it('deve solicitar GPS e filtrar rotas por raioKm ao selecionar proximidade', async () => {
+    (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({
+      status: 'granted',
+    });
+    (Location.getCurrentPositionAsync as jest.Mock).mockResolvedValue({
+      coords: { latitude: -23.55, longitude: -46.63 },
+    });
+
+    const spyListar = jest.spyOn(servicoRotas, 'listarRotas').mockResolvedValue({
+      itens: [criarRota('r1', 'Rota Próxima')],
+      pagina: 1,
+      tamanhoPagina: 20,
+      totalItens: 1,
+      totalPaginas: 1,
+      temProximaPagina: false,
+    });
+
+    const { result } = renderHook(() => useListaRotas());
+
+    await waitFor(() => {
+      expect(result.current.carregandoInicial).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.selecionarRaioKm(10);
+    });
+
+    expect(result.current.raioKmSelecionado).toBe(10);
+    expect(result.current.avisoLocalizacao).toBeNull();
+    expect(spyListar).toHaveBeenLastCalledWith(1, 20, {
+      latitude: -23.55,
+      longitude: -46.63,
+      raioKm: 10,
+    });
+  });
+
+  it('deve exibir avisoLocalizacao e manter TODAS se permissão de GPS for negada', async () => {
+    (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({
+      status: 'denied',
+    });
+
+    jest.spyOn(servicoRotas, 'listarRotas').mockResolvedValue({
+      itens: [criarRota('r1', 'Rota Geral')],
+      pagina: 1,
+      tamanhoPagina: 20,
+      totalItens: 1,
+      totalPaginas: 1,
+      temProximaPagina: false,
+    });
+
+    const { result } = renderHook(() => useListaRotas());
+
+    await waitFor(() => {
+      expect(result.current.carregandoInicial).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.selecionarRaioKm(25);
+    });
+
+    expect(result.current.raioKmSelecionado).toBeNull();
+    expect(result.current.avisoLocalizacao).toBeTruthy();
   });
 });

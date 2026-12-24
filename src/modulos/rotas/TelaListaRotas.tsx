@@ -17,6 +17,7 @@ import { cores } from '@/compartilhado/tema/cores';
 import { espacamentos } from '@/compartilhado/tema/espacamentos';
 import { tipografia } from '@/compartilhado/tema/tipografia';
 import { CartaoRota } from './CartaoRota';
+import { FiltroRaioProximidade } from './FiltroRaioProximidade';
 import { useListaRotas } from './useListaRotas';
 
 type PropriedadesTelaListaRotas = NativeStackScreenProps<ListaParametrosRaiz, 'ListaRotas'>;
@@ -28,10 +29,14 @@ export function TelaListaRotas({ navigation }: PropriedadesTelaListaRotas): Reac
   const {
     rotas,
     totalItens,
+    raioKmSelecionado,
+    carregandoLocalizacao,
+    avisoLocalizacao,
     carregandoInicial,
     carregandoMais,
     atualizando,
     mensagemErro,
+    selecionarRaioKm,
     carregarProximaPagina,
     recarregar,
     tentarNovamente,
@@ -130,6 +135,18 @@ export function TelaListaRotas({ navigation }: PropriedadesTelaListaRotas): Reac
         </View>
       </View>
 
+      <FiltroRaioProximidade
+        raioKmSelecionado={raioKmSelecionado}
+        carregandoLocalizacao={carregandoLocalizacao}
+        aoSelecionarRaioKm={(raioKm) => void selecionarRaioKm(raioKm)}
+      />
+
+      {avisoLocalizacao ? (
+        <View style={estilos.avisoLocalizacao}>
+          <Text style={estilos.textoAvisoLocalizacao}>{avisoLocalizacao}</Text>
+        </View>
+      ) : null}
+
       {renderizarConteudoCentral()}
     </SafeAreaView>
   );
@@ -195,6 +212,20 @@ const estilos = StyleSheet.create({
   textoBotaoPerfil: {
     ...tipografia.rotuloPequeno,
     color: cores.accentPrimario,
+  },
+  avisoLocalizacao: {
+    marginHorizontal: espacamentos.md,
+    marginTop: espacamentos.sm,
+    padding: espacamentos.sm,
+    backgroundColor: cores.superficieVidro,
+    borderWidth: bordas.larguraFina,
+    borderColor: cores.accentAlerta,
+    borderRadius: bordas.raioPequeno,
+  },
+  textoAvisoLocalizacao: {
+    ...tipografia.corpo,
+    fontSize: 12,
+    color: cores.accentAlerta,
   },
   listaContainer: {
     padding: espacamentos.md,

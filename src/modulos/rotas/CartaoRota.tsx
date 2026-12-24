@@ -38,6 +38,10 @@ export function CartaoRota({ rota, aoSelecionar }: PropriedadesCartaoRota): Reac
   const localidade = formatarLocalidade(rota.cidade, rota.estado);
   const trecho = formatarTrecho(rota.nomeLocalLargada, rota.nomeLocalChegada);
   const distanciaFormatada = formatarDistancia(rota.distanciaMetros);
+  const distanciaAteLargada =
+    typeof rota.distanciaAteLargadaMetros === 'number'
+      ? `A ${formatarDistancia(rota.distanciaAteLargadaMetros)}`
+      : null;
 
   return (
     <Pressable
@@ -51,15 +55,28 @@ export function CartaoRota({ rota, aoSelecionar }: PropriedadesCartaoRota): Reac
           {rota.nome}
         </Text>
 
-        {rota.oficial ? (
-          <View style={estilos.badgeOficial}>
-            <Text style={estilos.textoBadgeOficial}>OFICIAL</Text>
-          </View>
-        ) : null}
+        <View style={estilos.badges}>
+          {rota.publica === false ? (
+            <View style={estilos.badgePrivada}>
+              <Text style={estilos.textoBadgePrivada}>PRIVADA</Text>
+            </View>
+          ) : null}
+
+          {rota.oficial ? (
+            <View style={estilos.badgeOficial}>
+              <Text style={estilos.textoBadgeOficial}>OFICIAL</Text>
+            </View>
+          ) : null}
+        </View>
       </View>
 
       <View style={estilos.linhaMetricas}>
-        <Text style={estilos.distancia}>{distanciaFormatada}</Text>
+        <View style={estilos.grupoDistancias}>
+          <Text style={estilos.distancia}>{distanciaFormatada}</Text>
+          {distanciaAteLargada ? (
+            <Text style={estilos.distanciaProximidade}>{distanciaAteLargada}</Text>
+          ) : null}
+        </View>
         {localidade ? (
           <Text style={estilos.localidade} numberOfLines={1}>
             {localidade}
@@ -109,6 +126,24 @@ const estilos = StyleSheet.create({
     paddingHorizontal: espacamentos.xs,
     paddingVertical: 2,
   },
+  badges: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacamentos.xs,
+  },
+  badgePrivada: {
+    borderWidth: bordas.larguraFina,
+    borderColor: cores.bordaSutil,
+    backgroundColor: cores.superficieVidro,
+    borderRadius: bordas.raioPequeno,
+    paddingHorizontal: espacamentos.xs,
+    paddingVertical: 2,
+  },
+  textoBadgePrivada: {
+    ...tipografia.rotuloPequeno,
+    fontSize: 10,
+    color: cores.textoSecundario,
+  },
   textoBadgeOficial: {
     ...tipografia.rotuloPequeno,
     fontSize: 10,
@@ -120,9 +155,19 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
     gap: espacamentos.sm,
   },
+  grupoDistancias: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: espacamentos.sm,
+  },
   distancia: {
     ...tipografia.valorNumericoMedio,
     color: cores.accentPrimario,
+  },
+  distanciaProximidade: {
+    ...tipografia.rotuloPequeno,
+    color: cores.accentPrimario,
+    fontVariant: ['tabular-nums'],
   },
   localidade: {
     ...tipografia.rotuloPequeno,
