@@ -6,7 +6,7 @@ describe('servicoRanking', () => {
     jest.restoreAllMocks();
   });
 
-  it('deve consultar ranking geral e por classe sem exigir autenticação', async () => {
+  it('deve consultar ranking geral e por classe autenticado', async () => {
     const spyRequisitar = jest.spyOn(clienteApi, 'requisitar').mockResolvedValue({
       itens: [],
       pagina: 1,
@@ -19,17 +19,17 @@ describe('servicoRanking', () => {
     await servicoRanking.obterRankingRota('rota-1', 1, 20, null);
     expect(spyRequisitar).toHaveBeenCalledWith(
       '/api/v1/rotas/rota-1/ranking?pagina=1&tamanhoPagina=20',
-      { metodo: 'GET', autenticado: false },
+      { metodo: 'GET', autenticado: true },
     );
 
     await servicoRanking.obterRankingRota('rota-1', 2, 15, 'B');
     expect(spyRequisitar).toHaveBeenCalledWith(
       '/api/v1/rotas/rota-1/ranking?pagina=2&tamanhoPagina=15&classe=B',
-      { metodo: 'GET', autenticado: false },
+      { metodo: 'GET', autenticado: true },
     );
   });
 
-  it('deve consultar líder da rota geral e filtrado por classe', async () => {
+  it('deve consultar líder da rota geral e filtrado por classe autenticado', async () => {
     const spyRequisitar = jest.spyOn(clienteApi, 'requisitar').mockResolvedValue({
       rotaId: 'rota-1',
       nomeRota: 'Interlagos',
@@ -40,13 +40,13 @@ describe('servicoRanking', () => {
     await servicoRanking.obterLiderRota('rota-1');
     expect(spyRequisitar).toHaveBeenCalledWith('/api/v1/rotas/rota-1/lider', {
       metodo: 'GET',
-      autenticado: false,
+      autenticado: true,
     });
 
     await servicoRanking.obterLiderRota('rota-1', 'S');
     expect(spyRequisitar).toHaveBeenCalledWith('/api/v1/rotas/rota-1/lider?classe=S', {
       metodo: 'GET',
-      autenticado: false,
+      autenticado: true,
     });
   });
 });

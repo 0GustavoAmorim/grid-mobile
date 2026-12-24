@@ -15,7 +15,7 @@ async function obterRankingRota(
     `/api/v1/rotas/${rotaId}/ranking?pagina=${pagina}&tamanhoPagina=${tamanhoPagina}${filtroClasse}`,
     {
       metodo: 'GET',
-      autenticado: false,
+      autenticado: true,
     },
   );
 }
@@ -27,7 +27,7 @@ async function obterLiderRota(
   const filtroClasse = classe ? `?classe=${classe}` : '';
   return clienteApi.requisitar<LiderRota>(`/api/v1/rotas/${rotaId}/lider${filtroClasse}`, {
     metodo: 'GET',
-    autenticado: false,
+    autenticado: true,
   });
 }
 

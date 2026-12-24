@@ -57,7 +57,7 @@ describe('servicoGaragem', () => {
     });
   });
 
-  it('deve chamar POST /api/v1/garagem/simular-classe sem exigir autenticação', async () => {
+  it('deve chamar POST /api/v1/garagem/simular-classe autenticado', async () => {
     const simulacaoMock = {
       potenciaCv: 206,
       pesoKg: 1320,
@@ -78,7 +78,7 @@ describe('servicoGaragem', () => {
     expect(spyRequisitar).toHaveBeenCalledWith('/api/v1/garagem/simular-classe', {
       metodo: 'POST',
       corpo: { potenciaCv: 206, pesoKg: 1320 },
-      autenticado: false,
+      autenticado: true,
     });
     expect(resultado).toEqual(simulacaoMock);
   });

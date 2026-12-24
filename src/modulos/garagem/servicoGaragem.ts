@@ -53,7 +53,7 @@ async function simularClasse(dados: DadosSimularClasse): Promise<ResultadoSimula
   return clienteApi.requisitar<ResultadoSimulacaoClasse>('/api/v1/garagem/simular-classe', {
     metodo: 'POST',
     corpo: dados,
-    autenticado: false,
+    autenticado: true,
   });
 }
 
